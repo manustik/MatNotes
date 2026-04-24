@@ -1,0 +1,390 @@
+import {
+  Injectable,
+  Logger,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import OpenAI from 'openai';
+import { SupabaseService } from '../supabase/supabase.service.js';
+import { AiInsightResponse } from './dto/ai-insight.dto.js';
+import { WeeklySummaryResponse } from './dto/weekly-summary.dto.js';
+
+interface AggregatedContext {
+  language: string;
+  json: object;
+}
+
+@Injectable()
+export class AiService {
+  private readonly logger = new Logger(AiService.name);
+  private openai: OpenAI;
+  private model: string;
+
+  // Cache: userId -> { data, timestamp }
+  private insightCache = new Map<string, { data: AiInsightResponse; lastSessionDate: string; timestamp: number }>();
+
+  constructor(
+    private configService: ConfigService,
+    private supabaseService: SupabaseService,
+  ) {
+    this.openai = new OpenAI({
+      baseURL: 'https://openrouter.ai/api/v1',
+      apiKey: this.configService.get<string>('OPENROUTER_API_KEY'),
+    });
+    this.model = this.configService.get<string>(
+      'OPENROUTER_MODEL',
+      'google/gemini-2.5-flash',
+    );
+  }
+
+  /**
+   * Gathers ALL user data in a single pass and returns pre-aggregated stats as compact JSON.
+   * This is much more token-efficient than sending raw session data.
+   */
+  async gatherUserContext(userId: string): Promise<AggregatedContext> {
+    const client = this.supabaseService.getClient();
+
+    // 2 parallel queries — minimal and efficient
+    const [profileRes, sessionsRes] = await Promise.all([
+      client.from('profiles').select('*').eq('id', userId).single(),
+      client
+        .from('sessions')
+        .select('*, session_techniques(technique_id, techniques(name, category)), sparring_rounds(*)')
+        .eq('user_id', userId)
+        .order('date', { ascending: false })
+        .limit(30),
+    ]);
+
+    const profile = profileRes.data;
+    const sessions = sessionsRes.data || [];
+    const language = profile?.language || 'en';
+
+    // --- Pre-aggregate stats instead of sending raw data ---
+
+    // Technique frequency
+    const techFreq: Record<string, number> = {};
+    const categoryFreq: Record<string, number> = {};
+    for (const s of sessions) {
+      for (const st of s.session_techniques || []) {
+        const t = st.techniques;
+        if (t) {
+          techFreq[t.name] = (techFreq[t.name] || 0) + 1;
+          categoryFreq[t.category] = (categoryFreq[t.category] || 0) + 1;
+        }
+      }
+    }
+
+    // Sparring stats
+    let sparWins = 0, sparLosses = 0, sparDraws = 0;
+    const submissionsReceived: Record<string, number> = {};
+    const submissionsGiven: Record<string, number> = {};
+    const partners: Record<string, { wins: number; losses: number; draws: number }> = {};
+
+    for (const s of sessions) {
+      for (const r of s.sparring_rounds || []) {
+        const p = r.partner_name || 'Unknown';
+        if (!partners[p]) partners[p] = { wins: 0, losses: 0, draws: 0 };
+
+        if (r.result === 'submission' || r.result === 'positional_win') {
+          sparWins++;
+          partners[p].wins++;
+          if (r.result === 'submission' && r.submission_used) {
+            submissionsGiven[r.submission_used] = (submissionsGiven[r.submission_used] || 0) + 1;
+          }
+        } else if (r.result === 'submitted' || r.result === 'positional_loss') {
+          sparLosses++;
+          partners[p].losses++;
+          if (r.result === 'submitted' && r.submission_used) {
+            submissionsReceived[r.submission_used] = (submissionsReceived[r.submission_used] || 0) + 1;
+          }
+        } else {
+          sparDraws++;
+          partners[p].draws++;
+        }
+      }
+    }
+
+    // Session type distribution
+    const typeFreq: Record<string, number> = {};
+    const giFreq: Record<string, number> = {};
+    let totalDuration = 0;
+    let ratedCount = 0;
+    let ratingSum = 0;
+
+    // Rating trend (last 10 vs previous 10)
+    const recentRatings: number[] = [];
+    const olderRatings: number[] = [];
+
+    for (let i = 0; i < sessions.length; i++) {
+      const s = sessions[i];
+      if (s.session_type) typeFreq[s.session_type] = (typeFreq[s.session_type] || 0) + 1;
+      if (s.gi_type) giFreq[s.gi_type] = (giFreq[s.gi_type] || 0) + 1;
+      if (s.duration_minutes) totalDuration += s.duration_minutes;
+      if (s.rating != null) {
+        ratedCount++;
+        ratingSum += s.rating;
+        if (i < 10) recentRatings.push(s.rating);
+        else if (i < 20) olderRatings.push(s.rating);
+      }
+    }
+
+    const avgRating = ratedCount > 0 ? +(ratingSum / ratedCount).toFixed(1) : null;
+    const recentAvg = recentRatings.length > 0 ? +(recentRatings.reduce((a, b) => a + b, 0) / recentRatings.length).toFixed(1) : null;
+    const olderAvg = olderRatings.length > 0 ? +(olderRatings.reduce((a, b) => a + b, 0) / olderRatings.length).toFixed(1) : null;
+
+    // Last 3 session notes (most recent context, truncated)
+    const recentNotes = sessions.slice(0, 3)
+      .filter((s) => s.notes)
+      .map((s) => ({ date: s.date?.split('T')[0], note: (s.notes || '').slice(0, 200) }));
+
+    // Weekly frequency (last 4 weeks)
+    const weeklyFreq: number[] = [0, 0, 0, 0];
+    const now = Date.now();
+    for (const s of sessions) {
+      const weeksAgo = Math.floor((now - new Date(s.date).getTime()) / (7 * 24 * 60 * 60 * 1000));
+      if (weeksAgo < 4) weeklyFreq[weeksAgo]++;
+    }
+
+    // Build compact JSON context
+    const context = {
+      profile: {
+        belt: profile?.belt_rank || 'unknown',
+        stripes: profile?.belt_degrees ?? 0,
+        weekly_goal: profile?.weekly_goal ?? 3,
+        display_name: profile?.display_name || 'User',
+      },
+      stats: {
+        total_sessions: sessions.length,
+        avg_rating: avgRating,
+        rating_trend: recentAvg && olderAvg ? (recentAvg > olderAvg ? 'improving' : recentAvg < olderAvg ? 'declining' : 'stable') : 'insufficient_data',
+        recent_avg_rating: recentAvg,
+        total_duration_hours: +(totalDuration / 60).toFixed(1),
+        weekly_frequency: weeklyFreq,
+        session_types: typeFreq,
+        gi_distribution: giFreq,
+      },
+      techniques: {
+        practiced: Object.entries(techFreq).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([name, count]) => ({ name, count })),
+        categories: Object.entries(categoryFreq).sort((a, b) => b[1] - a[1]).map(([cat, count]) => ({ category: cat, count })),
+        neglected_categories: ['guard', 'passes', 'sweeps', 'takedowns', 'submissions', 'escapes', 'positions', 'transitions']
+          .filter((c) => !categoryFreq[c] || categoryFreq[c] < 2),
+      },
+      sparring: {
+        record: { wins: sparWins, losses: sparLosses, draws: sparDraws },
+        submissions_received: Object.entries(submissionsReceived).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([sub, count]) => ({ submission: sub, count })),
+        submissions_given: Object.entries(submissionsGiven).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([sub, count]) => ({ submission: sub, count })),
+        top_partners: Object.entries(partners).sort((a, b) => (b[1].wins + b[1].losses + b[1].draws) - (a[1].wins + a[1].losses + a[1].draws)).slice(0, 5)
+          .map(([name, record]) => ({ name, ...record })),
+      },
+      recent_notes: recentNotes,
+    };
+
+    return { language, json: context };
+  }
+
+  async generateInsights(userId: string): Promise<AiInsightResponse> {
+    // Check cache — if last session hasn't changed, return cached
+    const cached = this.insightCache.get(userId);
+    const client = this.supabaseService.getClient();
+
+    const { data: latestSession } = await client
+      .from('sessions')
+      .select('date')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .limit(1)
+      .single();
+
+    const latestDate = latestSession?.date || '';
+
+    if (cached && cached.lastSessionDate === latestDate && (Date.now() - cached.timestamp) < 3600000) {
+      this.logger.log(`Returning cached insights for user ${userId}`);
+      return cached.data;
+    }
+
+    const { json, language } = await this.gatherUserContext(userId);
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+
+    const systemPrompt = `You are a world-class BJJ black belt coach with 20+ years of competition and teaching experience. Respond ONLY in ${langLabel}.
+
+You are analyzing a student's training journal. Your job is to think deeply about their game and provide the kind of advice a high-level private coach would give.
+
+CRITICAL — Belt-level restrictions (IBJJF rules):
+- WHITE belt: NO heel hooks, NO knee reaping, NO wrist locks, NO bicep slicers, NO calf slicers. Focus on fundamentals: basic positions, escapes, simple sweeps, straight armbar, triangle, RNC, kimura, americana, guillotine.
+- BLUE belt: Same as white + can add wrist locks. Still NO leg locks except straight ankle lock. Start developing guard systems and passing chains.
+- PURPLE belt: Same as blue + straight ankle lock allowed. Can start learning heel hooks conceptually but NOT in competition. More advanced guards (berimbolo, deep half, etc).
+- BROWN belt: Same as purple + kneebar and toehold added (no heel hooks in gi). Advanced game development.
+- BLACK belt: All techniques allowed in no-gi (including heel hooks). In gi: still no heel hooks.
+
+NEVER recommend techniques that are illegal at the student's belt level for competition. If they're a white belt, do NOT suggest leg locks or wrist locks.
+
+For technique_suggestions: Use your expert BJJ knowledge to REASON about what techniques would naturally complement their current game. Think about:
+- What positions they play → what attacks/sweeps/escapes chain from those positions
+- What submissions they get caught with → what specific defenses and counters exist
+- What their A-game is → what B-game options branch from the same setups
+- Their belt level → what concepts they should be developing at this stage
+- Common BJJ game development paths (e.g., closed guard → spider guard → lasso is a natural progression)
+
+Be SPECIFIC: don't say "work on escapes", say "learn the elbow-knee mount escape because you're getting caught in mount by arm triangles — this escape specifically addresses the underhook problem that leads to arm triangles".
+
+Return ONLY valid JSON:
+{
+  "summary": "2-3 sentence coach assessment, like you're talking to the student after watching them train",
+  "strengths": ["max 4, specific and encouraging"],
+  "weaknesses": ["max 4, specific with concrete examples from their data"],
+  "recommendations": [{"title":"specific action","description":"detailed explanation with drill/exercise","priority":"high|medium|low"}],
+  "technique_suggestions": [{"name":"technique name","reason":"detailed reasoning connecting to their current game","drill":"specific drill or exercise to learn this technique (reps, partner work, positional sparring setup)"}],
+  "weekly_focus": "concrete weekly plan (e.g., 'Start each session with 5min of hip escape drills, then 3 rounds of positional sparring from mount bottom')",
+  "motivation": "personal and specific, reference their actual progress and data"
+}`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(json) },
+        ],
+        temperature: 0.7,
+        max_tokens: 4000,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('Empty response from AI');
+
+      const parsed = this.parseJsonResponse<AiInsightResponse>(content);
+
+      // Cache the result
+      this.insightCache.set(userId, {
+        data: parsed,
+        lastSessionDate: latestDate,
+        timestamp: Date.now(),
+      });
+
+      return parsed;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Failed to generate insights: ${error}`);
+      throw new HttpException(
+        'Failed to generate AI insights. Please try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  async generateWeeklySummary(userId: string): Promise<WeeklySummaryResponse> {
+    const { json, language } = await this.gatherUserContext(userId);
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+
+    const today = new Date();
+    const weekAgo = new Date(today);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const periodStr = `${this.formatDate(weekAgo)}-${this.formatDate(today)}`;
+
+    const systemPrompt = `You are an expert BJJ coach. Respond ONLY in ${langLabel}. Generate a weekly training summary focusing on the last 7 days.
+
+Return ONLY valid JSON:
+{
+  "period": "${periodStr}",
+  "sessions_count": 0,
+  "total_duration_minutes": 0,
+  "highlights": ["max 3 items"],
+  "areas_trained": [{"category":"guard","count":0}],
+  "sparring_record": {"wins":0,"losses":0,"draws":0},
+  "progress_notes": "what improved",
+  "next_week_plan": "suggested focus",
+  "coach_message": "encouraging message"
+}`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(json) },
+        ],
+        temperature: 0.7,
+        max_tokens: 3000,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('Empty response from AI');
+
+      return this.parseJsonResponse<WeeklySummaryResponse>(content);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Failed to generate weekly summary: ${error}`);
+      throw new HttpException(
+        'Failed to generate weekly summary. Please try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  async saveWeeklySummary(userId: string, summary: WeeklySummaryResponse): Promise<void> {
+    const client = this.supabaseService.getClient();
+    const today = new Date();
+    const weekAgo = new Date(today);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    const { error } = await client.from('ai_summaries').insert({
+      user_id: userId,
+      period_start: weekAgo.toISOString(),
+      period_end: today.toISOString(),
+      content: summary,
+    });
+
+    if (error) {
+      this.logger.error(`Failed to save weekly summary: ${error.message}`);
+    }
+  }
+
+  async getLatestSummary(userId: string): Promise<WeeklySummaryResponse | null> {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('ai_summaries')
+      .select('content')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error || !data) return null;
+    return data.content as WeeklySummaryResponse;
+  }
+
+  async getLastSummaryDate(userId: string): Promise<Date | null> {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('ai_summaries')
+      .select('created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error || !data) return null;
+    return new Date(data.created_at);
+  }
+
+  private parseJsonResponse<T>(content: string): T {
+    let cleaned = content.trim();
+    if (cleaned.startsWith('```')) {
+      cleaned = cleaned.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+    }
+    try {
+      return JSON.parse(cleaned) as T;
+    } catch {
+      this.logger.error(`Failed to parse AI response: ${cleaned.substring(0, 200)}`);
+      throw new HttpException(
+        'AI returned an invalid response. Please try again.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  private formatDate(date: Date): string {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+}
