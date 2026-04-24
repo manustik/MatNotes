@@ -1,0 +1,49 @@
+import { useEffect } from 'react'
+import { Outlet, Link } from 'react-router-dom'
+import { useAuthStore } from '@/stores/auth-store'
+import { useProfileStore } from '@/stores/profile-store'
+import { BottomNav } from './bottom-nav'
+
+export function AppShell() {
+  const user = useAuthStore((s) => s.user)
+  const { avatarUrl, loadAvatar } = useProfileStore()
+
+  const initials = user?.email?.charAt(0).toUpperCase() ?? '?'
+
+  useEffect(() => {
+    if (user) loadAvatar(user.id)
+  }, [user, loadAvatar])
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-[#080B12]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_80%_100%_at_50%_-20%,rgba(255,255,255,0.04),transparent)]" />
+
+      <header className="relative flex items-center justify-between px-5 py-3.5">
+        <Link to="/home">
+          <h1
+            className="text-xl font-bold tracking-tight text-white transition-opacity hover:opacity-80"
+            style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+          >
+            MatNotes
+          </h1>
+        </Link>
+        <Link to="/profile">
+          <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-white/[0.08] text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.12]">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="size-full object-cover" />
+            ) : (
+              initials
+            )}
+          </div>
+        </Link>
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
+      </header>
+
+      <main className="flex-1 px-5 pb-32">
+        <Outlet />
+      </main>
+
+      <BottomNav />
+    </div>
+  )
+}

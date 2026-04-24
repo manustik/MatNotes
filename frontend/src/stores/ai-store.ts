@@ -1,0 +1,86 @@
+import { create } from 'zustand'
+import { apiFetch } from '@/lib/api'
+
+export interface AiInsight {
+  summary: string
+  strengths: string[]
+  weaknesses: string[]
+  recommendations: { title: string; description: string; priority: 'high' | 'medium' | 'low' }[]
+  technique_suggestions: { name: string; reason: string }[]
+  weekly_focus: string
+  motivation: string
+}
+
+export interface WeeklySummary {
+  period: string
+  sessions_count: number
+  total_duration_minutes: number
+  highlights: string[]
+  areas_trained: { category: string; count: number }[]
+  sparring_record: { wins: number; losses: number; draws: number }
+  progress_notes: string
+  next_week_plan: string
+  coach_message: string
+}
+
+interface AiState {
+  insights: AiInsight | null
+  weeklySummary: WeeklySummary | null
+  loadingInsights: boolean
+  loadingSummary: boolean
+  error: string | null
+  lastInsightsGenerated: number | null
+
+  generateInsights: () => Promise<void>
+  generateWeeklySummary: () => Promise<void>
+  loadLatestSummary: () => Promise<void>
+  clearError: () => void
+}
+
+export const useAiStore = create<AiState>((set) => ({
+  insights: null,
+  weeklySummary: null,
+  loadingInsights: false,
+  loadingSummary: false,
+  error: null,
+  lastInsightsGenerated: null,
+
+  generateInsights: async () => {
+    set({ loadingInsights: true, error: null })
+    try {
+      const data = await apiFetch<AiInsight>('/ai/insights', { method: 'POST' })
+      set({ insights: data, lastInsightsGenerated: Date.now() })
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : 'Failed to generate insights' })
+    } finally {
+      set({ loadingInsights: false })
+    }
+  },
+
+  generateWeeklySummary: async () => {
+    set({ loadingSummary: true, error: null })
+    try {
+      const data = await apiFetch<WeeklySummary>('/ai/weekly-summary')
+      set({ weeklySummary: data })
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : 'Failed to generate summary' })
+    } finally {
+      set({ loadingSummary: false })
+    }
+  },
+
+  loadLatestSummary: async () => {
+    set({ loadingSummary: true, error: null })
+    try {
+      const data = await apiFetch<WeeklySummary>('/ai/weekly-summary/latest')
+      set({ weeklySummary: data })
+    } catch (err) {
+      // If 404 or no summary, just leave it null
+      set({ weeklySummary: null })
+    } finally {
+      set({ loadingSummary: false })
+    }
+  },
+
+  clearError: () => set({ error: null }),
+}))

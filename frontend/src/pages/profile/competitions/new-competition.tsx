@@ -1,0 +1,290 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { ArrowLeft, Plus, Trash2, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { useCompetitionStore } from '@/stores/competition-store'
+import type { GiType, MatchResult } from '@/lib/types'
+import { MATCH_RESULT_LABELS } from '@/lib/types'
+import { useTranslation } from '@/lib/i18n'
+
+interface MatchDraft {
+  opponent_name: string
+  result: MatchResult | ''
+  submission_used: string
+  notes: string
+}
+
+const RESULT_KEYS = Object.keys(MATCH_RESULT_LABELS) as MatchResult[]
+
+export default function NewCompetitionPage() {
+  const navigate = useNavigate()
+  const { t } = useTranslation()
+  const { createCompetition, addMatch } = useCompetitionStore()
+
+  const [name, setName] = useState('')
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [location, setLocation] = useState('')
+  const [weightClass, setWeightClass] = useState('')
+  const [giNogi, setGiNogi] = useState<GiType | null>(null)
+  const [matches, setMatches] = useState<MatchDraft[]>([])
+  const [saving, setSaving] = useState(false)
+
+  const addMatchDraft = () => {
+    setMatches((prev) => [
+      ...prev,
+      { opponent_name: '', result: '', submission_used: '', notes: '' },
+    ])
+  }
+
+  const updateMatch = (idx: number, field: keyof MatchDraft, value: string) => {
+    setMatches((prev) =>
+      prev.map((m, i) => (i === idx ? { ...m, [field]: value } : m)),
+    )
+  }
+
+  const removeMatch = (idx: number) => {
+    setMatches((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      toast.error(t('competitions.nameRequired'))
+      return
+    }
+    setSaving(true)
+    try {
+      const comp = await createCompetition({
+        name: name.trim(),
+        date,
+        location: location.trim() || undefined,
+        weight_class: weightClass.trim() || undefined,
+        gi_nogi: giNogi ?? undefined,
+      })
+
+      for (let i = 0; i < matches.length; i++) {
+        const m = matches[i]
+        if (!m.opponent_name.trim()) continue
+        await addMatch(comp.id, {
+          opponent_name: m.opponent_name.trim(),
+          result: m.result || null,
+          submission_used: m.submission_used.trim() || null,
+          match_number: i + 1,
+          notes: m.notes.trim() || undefined,
+        })
+      }
+
+      toast.success(t('competitions.saved'))
+      navigate('/profile/competitions', { replace: true })
+    } catch {
+      toast.error(t('competitions.failedSave'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const showSubmission = (result: string) =>
+    result === 'win_submission' || result === 'loss_submission'
+
+  return (
+    <div className="pt-2">
+      {/* Header */}
+      <div className="mb-6 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/profile/competitions')}
+          className="flex size-9 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04]"
+        >
+          <ArrowLeft className="size-4 text-white/70" />
+        </button>
+        <h1 className="font-heading text-lg font-semibold text-white">{t('competitions.new')}</h1>
+      </div>
+
+      {/* Form */}
+      <div className="space-y-4">
+        {/* Name */}
+        <div>
+          <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/30">
+            {t('competitions.name')} *
+          </label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="IBJJF Worlds 2025"
+            className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+          />
+        </div>
+
+        {/* Date */}
+        <div>
+          <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/30">
+            {t('competitions.date')}
+          </label>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-white/[0.15] focus:outline-none [color-scheme:dark]"
+          />
+        </div>
+
+        {/* Location */}
+        <div>
+          <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/30">
+            {t('competitions.location')}
+          </label>
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Long Beach, CA"
+            className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+          />
+        </div>
+
+        {/* Weight Class */}
+        <div>
+          <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/30">
+            {t('competitions.weightClass')}
+          </label>
+          <input
+            type="text"
+            value={weightClass}
+            onChange={(e) => setWeightClass(e.target.value)}
+            placeholder="Medio (82.3 kg)"
+            className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+          />
+        </div>
+
+        {/* Gi / No-Gi */}
+        <div>
+          <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/30">
+            {t('competitions.giNogi')}
+          </label>
+          <div className="flex gap-2">
+            {(['gi', 'nogi'] as const).map((opt) => {
+              const active = giNogi === opt
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setGiNogi(active ? null : opt)}
+                  className={`relative flex-1 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-white' : 'text-white/40'}`}
+                >
+                  {active && (
+                    <motion.div
+                      className="absolute inset-0 rounded-lg border border-white/[0.1] bg-white/[0.08]"
+                      layoutId="gi-nogi-pill"
+                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                  {!active && (
+                    <div className="absolute inset-0 rounded-lg border border-white/[0.06] bg-white/[0.03]" />
+                  )}
+                  <span className="relative z-10">{opt === 'gi' ? 'Gi' : 'No-Gi'}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Matches */}
+        <div className="mt-6">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+              {t('competitions.matches')}
+            </p>
+            <button
+              type="button"
+              onClick={addMatchDraft}
+              className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-white/50 transition-colors hover:bg-white/[0.08]"
+            >
+              <Plus className="size-3" />
+              {t('competitions.addMatch')}
+            </button>
+          </div>
+
+          {matches.length === 0 && (
+            <p className="py-6 text-center text-xs text-white/20">
+              {t('competitions.noMatchesAdded')}
+            </p>
+          )}
+
+          <div className="space-y-3">
+            {matches.map((match, idx) => (
+              <motion.div
+                key={idx}
+                className="rounded-[12px] border border-white/[0.06] bg-white/[0.03] p-3 backdrop-blur-xl"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/20">
+                    {t('competitions.match', { number: idx + 1 })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeMatch(idx)}
+                    className="text-white/20 transition-colors hover:text-red-400"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={match.opponent_name}
+                  onChange={(e) => updateMatch(idx, 'opponent_name', e.target.value)}
+                  placeholder={t('competitions.opponent')}
+                  className="mb-2 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+                />
+
+                <select
+                  value={match.result}
+                  onChange={(e) => updateMatch(idx, 'result', e.target.value)}
+                  className="mb-2 w-full appearance-none rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-white/[0.15] focus:outline-none [color-scheme:dark]"
+                >
+                  <option value="">{t('competitions.selectResult')}</option>
+                  {RESULT_KEYS.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`matchResult.${value}` as any)}
+                    </option>
+                  ))}
+                </select>
+
+                {showSubmission(match.result) && (
+                  <input
+                    type="text"
+                    value={match.submission_used}
+                    onChange={(e) => updateMatch(idx, 'submission_used', e.target.value)}
+                    placeholder={t('competitions.submissionPlaceholder')}
+                    className="mb-2 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+                  />
+                )}
+
+                <input
+                  type="text"
+                  value={match.notes}
+                  onChange={(e) => updateMatch(idx, 'notes', e.target.value)}
+                  placeholder={t('competitions.notesOptional')}
+                  className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
+                />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Save */}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.08] py-3.5 text-sm font-medium text-white backdrop-blur-xl transition-colors hover:bg-white/[0.12] disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="size-4 animate-spin" /> : t('competitions.saveCompetition')}
+        </button>
+      </div>
+    </div>
+  )
+}
