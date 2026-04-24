@@ -1,0 +1,16 @@
+{
+  "name": "matnotes",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n front,back -c cyan,yellow \"npm run dev:front\" \"npm run dev:back\"",
+    "dev:front": "cd frontend && npm run dev",
+    "dev:back": "cd backend && npm run start:dev",
+    "build": "cd frontend && npm run build",
+    "build:back": "cd backend && npm run build",
+    "db:migrate": "cd backend && npx prisma db execute --file ../supabase/migrations/004_bjj_features.sql"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
