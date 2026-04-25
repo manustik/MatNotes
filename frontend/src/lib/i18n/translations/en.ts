@@ -245,6 +245,7 @@ export const en = {
   // Competitions
   'competitions.title': 'Competitions',
   'competitions.new': 'New Competition',
+  'competitions.editTitle': 'Edit Competition',
   'competitions.name': 'Competition name',
   'competitions.nameRequired': 'Competition name is required',
   'competitions.date': 'Date',
@@ -257,6 +258,9 @@ export const en = {
   'competitions.saveCompetition': 'Save Competition',
   'competitions.saved': 'Competition saved',
   'competitions.failedSave': 'Failed to save competition',
+  'competitions.win': 'Win',
+  'competitions.loss': 'Loss',
+  'competitions.draw': 'Draw',
   'competitions.selectResult': 'Select result...',
   'competitions.submissionPlaceholder': 'Submission (e.g., Armbar)',
   'competitions.notesOptional': 'Notes (optional)',

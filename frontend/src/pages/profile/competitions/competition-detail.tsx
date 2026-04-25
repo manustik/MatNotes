@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, Trash2, MapPin, Calendar, Loader2, Trophy } from 'lucide-react'
+import { ArrowLeft, Trash2, MapPin, Calendar, Loader2, Trophy, Edit2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCompetitionStore } from '@/stores/competition-store'
 import type { Competition } from '@/lib/types'
@@ -218,15 +218,25 @@ export default function CompetitionDetailPage() {
         )}
       </div>
 
-      {/* Delete Competition */}
-      <button
-        type="button"
-        onClick={() => setShowDeleteConfirm(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-red-500/20 bg-red-500/[0.06] px-4 py-3 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10"
-      >
-        <Trash2 className="size-4" />
-        {t('competitions.deleteCompetition')}
-      </button>
+      {/* Actions */}
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(`/profile/competitions/${id}/edit`)}
+          className="flex flex-1 items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-4 py-3 text-sm font-medium text-white transition-colors active:bg-white/[0.1]"
+        >
+          <Edit2 className="size-4" />
+          {t('common.edit')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowDeleteConfirm(true)}
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-red-500/20 bg-red-500/[0.06] px-5 py-3 text-sm font-medium text-red-400 transition-colors active:bg-red-500/10"
+        >
+          <Trash2 className="size-4" />
+          {t('common.delete')}
+        </button>
+      </div>
 
       {/* Delete Confirmation */}
       <AnimatePresence>

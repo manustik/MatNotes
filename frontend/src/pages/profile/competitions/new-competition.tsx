@@ -163,8 +163,9 @@ export default function NewCompetitionPage() {
             {t('competitions.giNogi')}
           </label>
           <div className="flex gap-2">
-            {(['gi', 'nogi'] as const).map((opt) => {
+            {(['gi', 'nogi', 'both'] as const).map((opt) => {
               const active = giNogi === opt
+              const label = opt === 'gi' ? 'Gi' : opt === 'nogi' ? 'No-Gi' : t('giType.both' as any)
               return (
                 <button
                   key={opt}
@@ -182,7 +183,7 @@ export default function NewCompetitionPage() {
                   {!active && (
                     <div className="absolute inset-0 rounded-lg border border-white/[0.06] bg-white/[0.03]" />
                   )}
-                  <span className="relative z-10">{opt === 'gi' ? 'Gi' : 'No-Gi'}</span>
+                  <span className="relative z-10">{label}</span>
                 </button>
               )
             })}
@@ -240,18 +241,79 @@ export default function NewCompetitionPage() {
                   className="mb-2 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
                 />
 
-                <select
-                  value={match.result}
-                  onChange={(e) => updateMatch(idx, 'result', e.target.value)}
-                  className="mb-2 w-full appearance-none rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-white/[0.15] focus:outline-none [color-scheme:dark]"
-                >
-                  <option value="">{t('competitions.selectResult')}</option>
-                  {RESULT_KEYS.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`matchResult.${value}` as any)}
-                    </option>
-                  ))}
-                </select>
+                <div className="mb-2">
+                  {/* Step 1: Win / Loss / Draw */}
+                  {(() => {
+                    const currentResult = match.result as string
+                    const category = currentResult.startsWith('win') ? 'win' : currentResult.startsWith('loss') ? 'loss' : currentResult === 'draw' ? 'draw' : null
+
+                    return (
+                      <>
+                        <div className="mb-2 flex gap-2">
+                          {[
+                            { key: 'win', label: t('competitions.win' as any) || 'Win', color: 'emerald' },
+                            { key: 'loss', label: t('competitions.loss' as any) || 'Loss', color: 'red' },
+                            { key: 'draw', label: t('competitions.draw' as any) || 'Draw', color: 'white' },
+                          ].map(({ key, label, color }) => {
+                            const active = category === key
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => {
+                                  if (key === 'draw') {
+                                    updateMatch(idx, 'result', active ? '' : 'draw')
+                                  } else {
+                                    updateMatch(idx, 'result', active ? '' : `${key}_points`)
+                                  }
+                                }}
+                                className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-colors ${
+                                  active
+                                    ? color === 'emerald'
+                                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+                                      : color === 'red'
+                                        ? 'border-red-500/30 bg-red-500/15 text-red-400'
+                                        : 'border-white/20 bg-white/10 text-white'
+                                    : 'border-white/[0.06] bg-white/[0.03] text-white/40'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            )
+                          })}
+                        </div>
+
+                        {/* Step 2: Sub-type (only if win or loss selected) */}
+                        {(category === 'win' || category === 'loss') && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {RESULT_KEYS
+                              .filter((r) => r.startsWith(category))
+                              .map((value) => {
+                                const active = currentResult === value
+                                const subLabel = (t(`matchResult.${value}` as any) as string).replace(/^(Win|Loss|Victoria|Derrota)\s*(by |por )?/i, '')
+                                return (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => updateMatch(idx, 'result', value)}
+                                    className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                                      active
+                                        ? category === 'win'
+                                          ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+                                          : 'border-red-500/30 bg-red-500/15 text-red-400'
+                                        : 'border-white/[0.06] bg-white/[0.03] text-white/40'
+                                    }`}
+                                  >
+                                    {subLabel}
+                                  </button>
+                                )
+                              })}
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
+                </div>
 
                 {showSubmission(match.result) && (
                   <input

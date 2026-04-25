@@ -245,6 +245,7 @@ export const es = {
   // Competitions
   'competitions.title': 'Competencias',
   'competitions.new': 'Nueva Competencia',
+  'competitions.editTitle': 'Editar Competencia',
   'competitions.name': 'Nombre de la competencia',
   'competitions.nameRequired': 'El nombre de la competencia es obligatorio',
   'competitions.date': 'Fecha',
@@ -257,6 +258,9 @@ export const es = {
   'competitions.saveCompetition': 'Guardar Competencia',
   'competitions.saved': 'Competencia guardada',
   'competitions.failedSave': 'Error al guardar competencia',
+  'competitions.win': 'Victoria',
+  'competitions.loss': 'Derrota',
+  'competitions.draw': 'Empate',
   'competitions.selectResult': 'Seleccionar resultado...',
   'competitions.submissionPlaceholder': 'Sumision (ej., Armbar)',
   'competitions.notesOptional': 'Notas (opcional)',

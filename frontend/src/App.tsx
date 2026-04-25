@@ -24,6 +24,7 @@ const WeightPage = lazy(() => import('@/pages/profile/weight'))
 const CompetitionsPage = lazy(() => import('@/pages/profile/competitions'))
 const NewCompetitionPage = lazy(() => import('@/pages/profile/competitions/new-competition'))
 const CompetitionDetailPage = lazy(() => import('@/pages/profile/competitions/competition-detail'))
+const EditCompetitionPage = lazy(() => import('@/pages/profile/competitions/edit-competition'))
 const GamePlanPage = lazy(() => import('@/pages/profile/game-plan'))
 const CurriculumPage = lazy(() => import('@/pages/profile/curriculum'))
 const AiInsightsPage = lazy(() => import('@/pages/ai/insights'))
@@ -186,6 +187,7 @@ export default function App() {
               <Route path="/profile/competitions" element={<CompetitionsPage />} />
               <Route path="/profile/competitions/new" element={<NewCompetitionPage />} />
               <Route path="/profile/competitions/:id" element={<CompetitionDetailPage />} />
+              <Route path="/profile/competitions/:id/edit" element={<EditCompetitionPage />} />
               <Route path="/profile/game-plan" element={<GamePlanPage />} />
               <Route path="/profile/curriculum" element={<CurriculumPage />} />
               <Route path="/ai/insights" element={<AiInsightsPage />} />
