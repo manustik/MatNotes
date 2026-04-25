@@ -31,14 +31,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
 
       const { data } = await supabase
         .from('profiles')
-        .select('subscription_tier, ai_uses_this_month, trial_ends_at')
+        .select('subscription_tier, ai_uses_this_month, trial_ends_at, subscription_expires_at')
         .eq('id', user.id)
         .single()
 
       if (data) {
         const tier = data.subscription_tier || 'free'
         const trialEndsAt = data.trial_ends_at || null
+        const expiresAt = data.subscription_expires_at || null
         const trialActive = tier === 'free' && !!trialEndsAt && new Date(trialEndsAt) > new Date()
+        // User still has Pro if subscription hasn't expired yet (cancelled but paid until end of period)
+        const paidUntilActive = tier === 'free' && !!expiresAt && new Date(expiresAt) > new Date()
         const trialDaysLeft = trialActive
           ? Math.max(0, Math.ceil((new Date(trialEndsAt!).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
           : 0
@@ -47,8 +50,8 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
           tier,
           trialEndsAt,
           aiUsesThisMonth: data.ai_uses_this_month ?? 0,
-          aiLimit: tier === 'pro' || trialActive ? Infinity : 1,
-          isPro: tier === 'pro' || trialActive,
+          aiLimit: tier === 'pro' || trialActive || paidUntilActive ? Infinity : 1,
+          isPro: tier === 'pro' || trialActive || paidUntilActive,
           isTrialing: trialActive,
           trialDaysLeft,
         })

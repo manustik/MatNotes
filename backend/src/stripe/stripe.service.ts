@@ -114,14 +114,28 @@ export class StripeService {
 
       case 'customer.subscription.updated': {
         const periodEnd = (obj as any).current_period_end;
+        const cancelAtPeriodEnd = (obj as any).cancel_at_period_end;
+        const status = (obj as any).status;
+
         const updateFields: Record<string, any> = {};
+
+        // Keep Pro active until period ends, even if cancelled
+        if (status === 'active' || status === 'trialing') {
+          updateFields.subscription_tier = 'pro';
+        }
+
         if (periodEnd && typeof periodEnd === 'number') {
           updateFields.subscription_expires_at = new Date(periodEnd * 1000).toISOString();
         }
+
         const { error } = await client
           .from('profiles')
           .update(Object.keys(updateFields).length > 0 ? updateFields : { subscription_tier: 'pro' })
           .eq('stripe_subscription_id', obj.id as string);
+
+        if (!error && cancelAtPeriodEnd) {
+          this.logger.log(`Subscription ${obj.id} will cancel at period end`);
+        }
 
         if (error) {
           this.logger.error(`Failed to update subscription: ${error.message}`);
