@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { useSessionStore } from '@/stores/session-store'
 import { useTechniqueStore } from '@/stores/technique-store'
+import { useSubscriptionStore } from '@/stores/subscription-store'
 import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import type { TechniqueCategory, Technique, Session, Photo, GiType, SessionType, SparringRound } from '@/lib/types'
@@ -164,13 +165,24 @@ export default function EditSessionPage() {
   const [roundSheetOpen, setRoundSheetOpen] = useState(false)
   const [editingRoundIdx, setEditingRoundIdx] = useState<number | null>(null)
 
-  const handlePhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
-    const photos: NewPhoto[] = files.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      url: URL.createObjectURL(file),
-    }))
+    const { compressImage } = await import('@/lib/utils/image')
+    const totalPhotos = form.existingPhotos.length + form.newPhotos.length
+    const photoLimit = useSubscriptionStore.getState().isPro ? 5 : 1
+    const remaining = photoLimit - totalPhotos
+    if (remaining <= 0) return
+
+    const filesToProcess = files.slice(0, remaining)
+    const photos: NewPhoto[] = []
+    for (const file of filesToProcess) {
+      const compressed = await compressImage(file)
+      photos.push({
+        id: crypto.randomUUID(),
+        file: compressed,
+        url: URL.createObjectURL(compressed),
+      })
+    }
     setForm((prev) => ({ ...prev, newPhotos: [...prev.newPhotos, ...photos] }))
     e.target.value = ''
   }

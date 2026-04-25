@@ -459,5 +459,6 @@ export const es = {
   'upgrade.unlimited': 'Ilimitado',
   'upgrade.freeAiLimit': '1 analisis/mes',
   'upgrade.aiLimitReached': 'Has usado tu analisis IA gratuito este mes',
+  'upgrade.photoLimit': 'Limite alcanzado',
   'upgrade.upgradeForMore': 'Mejora a Pro para insights IA ilimitados',
 }

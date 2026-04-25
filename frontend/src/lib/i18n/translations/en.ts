@@ -459,6 +459,7 @@ export const en = {
   'upgrade.unlimited': 'Unlimited',
   'upgrade.freeAiLimit': '1 analysis/month',
   'upgrade.aiLimitReached': "You've used your free AI analysis this month",
+  'upgrade.photoLimit': 'Limit reached',
   'upgrade.upgradeForMore': 'Upgrade to Pro for unlimited AI insights',
 }
 // NOTE: these were appended - move inside the object if needed
