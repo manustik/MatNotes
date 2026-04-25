@@ -73,29 +73,58 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const saveAndNext = async () => {
     if (!user) return
 
-    if (step === 0) {
-      setLanguage(selectedLanguage)
-      await supabase.from('profiles').update({ language: selectedLanguage }).eq('id', user.id)
-    } else if (step === 2 && displayName.trim()) {
-      await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', user.id)
-    } else if (step === 3) {
-      await supabase.from('profiles').update({ belt_rank: beltRank, belt_degrees: beltDegrees }).eq('id', user.id)
-    } else if (step === 4 && weightKg.trim()) {
-      const weight = parseFloat(weightKg)
-      if (!isNaN(weight) && weight > 0) {
-        await supabase.from('weight_entries').insert({
-          user_id: user.id,
-          weight_kg: weight,
-          date: new Date().toISOString().split('T')[0],
-        })
+    try {
+      if (step === 0) {
+        // Language
+        setLanguage(selectedLanguage)
+        await supabase.from('profiles').update({ language: selectedLanguage }).eq('id', user.id)
+      } else if (step === 2 && displayName.trim()) {
+        // Name
+        await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', user.id)
+      } else if (step === 3) {
+        // Belt rank + degrees
+        await supabase.from('profiles').update({ belt_rank: beltRank, belt_degrees: beltDegrees }).eq('id', user.id)
+      } else if (step === 4 && weightKg.trim()) {
+        // Weight
+        const weight = parseFloat(weightKg)
+        if (!isNaN(weight) && weight > 0) {
+          await supabase.from('weight_entries').insert({
+            user_id: user.id,
+            weight_kg: weight,
+            date: new Date().toISOString().split('T')[0],
+          })
+        }
+      } else if (step === 5) {
+        // Weekly goal
+        await supabase.from('profiles').update({ weekly_goal: weeklyGoal }).eq('id', user.id)
+      } else if (step === 7 && selectedTechniqueIds.length > 0) {
+        // Game plan — create "Mi Juego" with selected techniques
+        const { data: plan } = await supabase
+          .from('game_plans')
+          .insert({
+            user_id: user.id,
+            name: selectedLanguage === 'es' ? 'Mi Juego' : 'My Game',
+            position: selectedLanguage === 'es' ? 'General' : 'General',
+            notes: selectedLanguage === 'es'
+              ? 'Creado durante el onboarding'
+              : 'Created during onboarding',
+            sort_order: 0,
+          })
+          .select('id')
+          .single()
+
+        if (plan) {
+          // Insert technique associations with priority 1 (A-game)
+          const techInserts = selectedTechniqueIds.map((tid) => ({
+            game_plan_id: plan.id,
+            technique_id: tid,
+            priority: 1,
+          }))
+          await supabase.from('game_plan_techniques').insert(techInserts)
+        }
       }
-    } else if (step === 5) {
-      await supabase.from('profiles').update({ weekly_goal: weeklyGoal }).eq('id', user.id)
-    } else if (step === 7) {
-      localStorage.setItem(
-        'matnotes_game_preferences',
-        JSON.stringify(selectedTechniqueIds)
-      )
+    } catch (e) {
+      console.warn('Failed to save onboarding step:', e)
     }
 
     setStep((s) => s + 1)
