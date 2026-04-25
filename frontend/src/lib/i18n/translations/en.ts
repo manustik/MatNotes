@@ -59,6 +59,7 @@ export const en = {
   'home.noSessions': 'Your mat journal is empty',
   'home.noSessionsSub': 'Log your first training session to start tracking your BJJ journey',
   'home.logSession': 'Log Session',
+  'home.goalReached': 'Weekly goal reached!',
   'home.loadMore': 'Load More',
   'home.aiCoach': 'AI Coach',
   'home.aiCoachSub': 'Get personalized training insights',

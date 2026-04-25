@@ -59,6 +59,7 @@ export const es = {
   'home.noSessions': 'Tu diario esta vacio',
   'home.noSessionsSub': 'Registra tu primera sesion de entrenamiento para comenzar a seguir tu progreso en BJJ',
   'home.logSession': 'Registrar Sesion',
+  'home.goalReached': 'Meta semanal alcanzada!',
   'home.loadMore': 'Cargar mas',
   'home.aiCoach': 'Coach IA',
   'home.aiCoachSub': 'Obtiene insights personalizados de entrenamiento',
