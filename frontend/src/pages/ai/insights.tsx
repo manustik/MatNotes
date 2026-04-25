@@ -25,7 +25,7 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
 }
 
 const priorityColors: Record<string, string> = {
@@ -166,7 +166,7 @@ export default function AiInsightsPage() {
         >
           <motion.div
             animate={{ scale: [1, 1.08, 1] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' as const }}
             className="mb-5 flex size-16 items-center justify-center rounded-full bg-[#A78BFA]/[0.08] ring-1 ring-[#A78BFA]/[0.15]"
           >
             <Loader2 className="size-7 animate-spin text-[#A78BFA]/60" />

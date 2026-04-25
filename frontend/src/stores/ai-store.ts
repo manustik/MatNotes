@@ -6,7 +6,7 @@ export interface AiInsight {
   strengths: string[]
   weaknesses: string[]
   recommendations: { title: string; description: string; priority: 'high' | 'medium' | 'low' }[]
-  technique_suggestions: { name: string; reason: string }[]
+  technique_suggestions: { name: string; reason: string; drill?: string }[]
   weekly_focus: string
   motivation: string
 }

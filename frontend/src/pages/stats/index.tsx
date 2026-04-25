@@ -24,7 +24,7 @@ const cardVariants = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.08, type: 'spring', stiffness: 300, damping: 24 },
+    transition: { delay: i * 0.08, type: 'spring' as const, stiffness: 300, damping: 24 },
   }),
 }
 
@@ -253,7 +253,7 @@ export default function StatsPage() {
           className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+          transition={{ type: 'spring' as const, stiffness: 300, damping: 24 }}
         >
           <p className="text-sm leading-relaxed text-white/60">
             {monthlySessions === 1
@@ -332,7 +332,7 @@ export default function StatsPage() {
         className="mb-6"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 24 }}
+        transition={{ delay: 0.25, type: 'spring' as const, stiffness: 300, damping: 24 }}
       >
         <div className="mb-3 flex items-center gap-2">
           <Calendar className="size-3.5 text-white/30" />
@@ -436,7 +436,7 @@ export default function StatsPage() {
         className="mb-6"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35, type: 'spring', stiffness: 300, damping: 24 }}
+        transition={{ delay: 0.35, type: 'spring' as const, stiffness: 300, damping: 24 }}
       >
         <div className="mb-3 flex items-center gap-2">
           <TrendingUp className="size-3.5 text-white/30" />
@@ -503,7 +503,7 @@ export default function StatsPage() {
         className="mb-6"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.45, type: 'spring', stiffness: 300, damping: 24 }}
+        transition={{ delay: 0.45, type: 'spring' as const, stiffness: 300, damping: 24 }}
       >
         <div className="mb-3 flex items-center gap-2">
           <Star className="size-3.5 text-white/30" />
@@ -582,7 +582,7 @@ export default function StatsPage() {
         className="mb-6"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.55, type: 'spring', stiffness: 300, damping: 24 }}
+        transition={{ delay: 0.55, type: 'spring' as const, stiffness: 300, damping: 24 }}
       >
         <div className="mb-3 flex items-center gap-2">
           <Brain className="size-3.5 text-[#A78BFA]/50" />

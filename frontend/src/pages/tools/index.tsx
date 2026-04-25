@@ -10,7 +10,7 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
 }
 
 export default function ToolsPage() {
@@ -78,11 +78,9 @@ export default function ToolsPage() {
           <motion.button
             key={tool.path}
             variants={itemVariants}
-            onClick={() => !tool.comingSoon && navigate(tool.path)}
-            whileTap={tool.comingSoon ? {} : { scale: 0.98 }}
-            className={`flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left backdrop-blur-xl transition-colors ${
-              tool.comingSoon ? 'opacity-40' : 'active:bg-white/[0.06]'
-            }`}
+            onClick={() => navigate(tool.path)}
+            whileTap={{ scale: 0.98 }}
+            className="flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left backdrop-blur-xl transition-colors active:bg-white/[0.06]"
           >
             <div
               className="flex size-12 shrink-0 items-center justify-center rounded-xl"
@@ -91,19 +89,10 @@ export default function ToolsPage() {
               <tool.icon className="size-6" style={{ color: tool.color }} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold text-white">{tool.label}</p>
-                {tool.comingSoon && (
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[9px] font-medium text-white/30">
-                    Soon
-                  </span>
-                )}
-              </div>
+              <p className="text-sm font-semibold text-white">{tool.label}</p>
               <p className="mt-0.5 text-xs text-white/35">{tool.sub}</p>
             </div>
-            {!tool.comingSoon && (
-              <ChevronRight className="size-4 shrink-0 text-white/15" />
-            )}
+            <ChevronRight className="size-4 shrink-0 text-white/15" />
           </motion.button>
         ))}
       </motion.div>
