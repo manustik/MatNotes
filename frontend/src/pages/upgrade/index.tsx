@@ -13,13 +13,18 @@ const FREE_FEATURES = [
   { key: 'timer', label: 'Round timer' },
   { key: 'summary', label: 'Weekly summary' },
   { key: 'ai', label: '1 AI analysis/month' },
+  { key: 'tips', label: 'Generic session tips' },
   { key: 'photos', label: '1 photo per session' },
 ]
 
 const PRO_FEATURES = [
   { key: 'everything', label: 'Everything in Free' },
   { key: 'ai', label: 'Unlimited AI Coach' },
+  { key: 'tips', label: 'Personalized post-session tips' },
+  { key: 'daily', label: 'Daily training suggestions' },
+  { key: 'sparring', label: 'Sparring pattern analysis' },
   { key: 'photos', label: '5 photos per session' },
+  { key: 'trial', label: '3-day free trial' },
   { key: 'support', label: 'Priority support' },
 ]
 
