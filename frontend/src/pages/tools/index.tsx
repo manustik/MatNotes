@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Brain, Scale, Trophy, Target, GraduationCap, Timer, ChevronRight } from 'lucide-react'
+import { Brain, Scale, Trophy, Target, Timer, ChevronRight } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n'
 
 const containerVariants = {
@@ -45,13 +45,6 @@ export default function ToolsPage() {
       sub: t('tools.myGameSub'),
       path: '/profile/game-plan',
       color: '#34D399',
-    },
-    {
-      icon: GraduationCap,
-      label: t('tools.curriculum'),
-      sub: t('tools.curriculumSub'),
-      path: '/profile/curriculum',
-      color: '#FB923C',
     },
     {
       icon: Timer,

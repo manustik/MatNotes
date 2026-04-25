@@ -77,7 +77,7 @@ export function SessionMetaSelectors({
             {t('session.sessionType')}
           </h3>
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="flex flex-wrap gap-2">
           {SESSION_OPTIONS.map((opt) => {
             const active = sessionType === opt
             return (

@@ -30,7 +30,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       })
     })
 
-    // Race: getSession vs timeout (iOS Safari can hang on getSession)
+    // Race: getSession vs timeout
     try {
       const result = await Promise.race([
         supabase.auth.getSession(),

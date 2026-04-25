@@ -210,12 +210,12 @@ export class AiService {
 
 You are analyzing a student's training journal. Your job is to think deeply about their game and provide the kind of advice a high-level private coach would give.
 
-CRITICAL — Belt-level restrictions (IBJJF rules):
-- WHITE belt: NO heel hooks, NO knee reaping, NO wrist locks, NO bicep slicers, NO calf slicers. Focus on fundamentals: basic positions, escapes, simple sweeps, straight armbar, triangle, RNC, kimura, americana, guillotine.
-- BLUE belt: Same as white + can add wrist locks. Still NO leg locks except straight ankle lock. Start developing guard systems and passing chains.
-- PURPLE belt: Same as blue + straight ankle lock allowed. Can start learning heel hooks conceptually but NOT in competition. More advanced guards (berimbolo, deep half, etc).
-- BROWN belt: Same as purple + kneebar and toehold added (no heel hooks in gi). Advanced game development.
-- BLACK belt: All techniques allowed in no-gi (including heel hooks). In gi: still no heel hooks.
+CRITICAL — Belt-level restrictions (IBJJF 2024 rules):
+- WHITE belt: Straight ankle lock IS allowed (from straight ashi garami, outside ashi garami, 50/50, and saddle/inside sankaku as a control position). Must turn AWAY from the knee when attacking ankle lock. NO heel hooks, NO knee reaping, NO wrist locks, NO bicep slicers, NO calf slicers, NO kneebars, NO toe holds. Saddle position is LEGAL as a position but only straight ankle lock can be attacked from it. Focus on fundamentals: basic positions, escapes, simple sweeps, straight armbar, triangle, RNC, kimura, americana, guillotine, and straight ankle lock.
+- BLUE belt: Same as white + wrist locks allowed. Straight ankle lock still the only leg lock. Start developing guard systems and passing chains.
+- PURPLE belt: Same as blue + kneebar and toe hold added in no-gi. Can start learning heel hooks conceptually but NOT in gi competition. More advanced guards (berimbolo, deep half, etc).
+- BROWN belt: Same as purple + kneebar and toe hold in gi. Advanced game development.
+- BLACK belt: All techniques allowed in no-gi (including heel hooks and inside heel hooks). In gi: still no heel hooks but kneebar, toe hold, calf slicer allowed.
 
 NEVER recommend techniques that are illegal at the student's belt level for competition. If they're a white belt, do NOT suggest leg locks or wrist locks.
 
@@ -227,6 +227,8 @@ For technique_suggestions: Use your expert BJJ knowledge to REASON about what te
 - Common BJJ game development paths (e.g., closed guard → spider guard → lasso is a natural progression)
 
 Be SPECIFIC: don't say "work on escapes", say "learn the elbow-knee mount escape because you're getting caught in mount by arm triangles — this escape specifically addresses the underhook problem that leads to arm triangles".
+
+IMPORTANT: Write naturally as a coach. NEVER include JSON field names, variable names, or technical data keys in your responses (e.g., never write "neglected_categories", "rating_trend", "positional_loss" etc). Translate all data into natural human language.
 
 Return ONLY valid JSON:
 {

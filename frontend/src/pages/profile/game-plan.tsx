@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft,
@@ -8,10 +9,10 @@ import {
   X,
   Search,
   Check,
-  Crosshair,
   ChevronDown,
   ChevronUp,
   Gamepad2,
+  Star,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGamePlanStore } from '@/stores/game-plan-store'
@@ -24,17 +25,11 @@ export default function GamePlanPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
 
-  const PRIORITY_LABELS: Record<number, { label: string; style: string }> = {
-    1: { label: t('gamePlan.aGame'), style: 'font-bold text-white' },
-    2: { label: t('gamePlan.bGame'), style: 'font-medium text-white/70' },
-    3: { label: t('gamePlan.developing'), style: 'font-normal text-white/40' },
-  }
   const { plans, loading, loadPlans, createPlan, deletePlan, addTechnique, removeTechnique, updatePriority } = useGamePlanStore()
-  const { techniques, loadTechniques, loaded } = useTechniqueStore()
+  const { techniques, loadTechniques } = useTechniqueStore()
 
   const [showNewPlan, setShowNewPlan] = useState(false)
   const [newPlanName, setNewPlanName] = useState('')
-  const [newPlanPosition, setNewPlanPosition] = useState('')
   const [newPlanNotes, setNewPlanNotes] = useState('')
 
   const [pickerPlanId, setPickerPlanId] = useState<string | null>(null)
@@ -50,15 +45,14 @@ export default function GamePlanPage() {
   const filteredTechniques = useMemo(() => {
     if (!searchQuery.trim()) return techniques
     const q = searchQuery.toLowerCase()
-    return techniques.filter((t) => t.name.toLowerCase().includes(q))
+    return techniques.filter((tech) => tech.name.toLowerCase().includes(q))
   }, [techniques, searchQuery])
 
   const handleCreatePlan = async () => {
     if (!newPlanName.trim()) return
     try {
-      await createPlan(newPlanName.trim(), newPlanPosition.trim() || undefined, newPlanNotes.trim() || undefined)
+      await createPlan(newPlanName.trim(), undefined, newPlanNotes.trim() || undefined)
       setNewPlanName('')
-      setNewPlanPosition('')
       setNewPlanNotes('')
       setShowNewPlan(false)
       toast.success(t('gamePlan.created'))
@@ -79,7 +73,7 @@ export default function GamePlanPage() {
 
   const handleAddTechnique = async (planId: string, technique: Technique) => {
     try {
-      await addTechnique(planId, technique.id, 3) // Default to developing
+      await addTechnique(planId, technique.id, 2)
       toast.success(`Added ${technique.name}`)
     } catch {
       toast.error(t('gamePlan.failedAdd'))
@@ -94,8 +88,8 @@ export default function GamePlanPage() {
     }
   }
 
-  const cyclePriority = async (planId: string, techniqueId: string, currentPriority: number) => {
-    const next = currentPriority >= 3 ? 1 : currentPriority + 1
+  const toggleStar = async (planId: string, techniqueId: string, currentPriority: number) => {
+    const next = currentPriority === 1 ? 2 : 1
     try {
       await updatePriority(planId, techniqueId, next)
     } catch {
@@ -104,7 +98,19 @@ export default function GamePlanPage() {
   }
 
   const getPlanTechniqueIds = useCallback(
-    (plan: GamePlan) => new Set((plan.techniques ?? []).map((t) => t.technique_id)),
+    (plan: GamePlan) => new Set((plan.techniques ?? []).map((pt) => pt.technique_id)),
+    []
+  )
+
+  const sortedTechniques = useCallback(
+    (plan: GamePlan) => {
+      const techs = [...(plan.techniques ?? [])].filter((pt) => pt.priority === 1 || pt.priority === 2)
+      techs.sort((a, b) => {
+        if (a.priority !== b.priority) return a.priority - b.priority
+        return (a.technique?.name ?? '').localeCompare(b.technique?.name ?? '')
+      })
+      return techs
+    },
     []
   )
 
@@ -121,17 +127,17 @@ export default function GamePlanPage() {
         <h1 className="font-heading text-lg font-semibold text-white">{t('gamePlan.title')}</h1>
       </div>
 
-      {/* Add Position Button */}
+      {/* Create Game Button */}
       <motion.button
         whileTap={{ scale: 0.97 }}
         onClick={() => setShowNewPlan(true)}
         className="mb-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] py-3 text-sm font-medium text-white/60 transition-colors active:bg-white/[0.08]"
       >
         <Plus className="size-4" />
-        {t('gamePlan.addPosition')}
+        {t('gamePlan.createGame')}
       </motion.button>
 
-      {/* New Plan Form */}
+      {/* New Game Form */}
       <AnimatePresence>
         {showNewPlan && (
           <motion.div
@@ -140,16 +146,16 @@ export default function GamePlanPage() {
             exit={{ opacity: 0, height: 0 }}
             className="mb-6 overflow-hidden"
           >
-            <div className="rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm font-medium text-white/70">{t('gamePlan.newGamePlan')}</span>
+                <span className="text-sm font-medium text-white/70">{t('gamePlan.gameName')}</span>
                 <button onClick={() => setShowNewPlan(false)} className="text-white/30">
                   <X className="size-4" />
                 </button>
               </div>
               <input
                 type="text"
-                placeholder={t('gamePlan.positionPlaceholder')}
+                placeholder={t('gamePlan.gameNamePlaceholder')}
                 value={newPlanName}
                 onChange={(e) => setNewPlanName(e.target.value)}
                 className="mb-2 w-full rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-sm text-white placeholder:text-white/20 focus:border-white/[0.15] focus:outline-none"
@@ -197,8 +203,7 @@ export default function GamePlanPage() {
         <div className="space-y-4">
           {plans.map((plan, idx) => {
             const isExpanded = expandedPlan === plan.id
-            const techniques = plan.techniques ?? []
-            const byPriority = (p: number) => techniques.filter((t) => t.priority === p)
+            const techs = sortedTechniques(plan)
 
             return (
               <motion.div
@@ -209,25 +214,41 @@ export default function GamePlanPage() {
                 className="rounded-[14px] border border-white/[0.06] bg-white/[0.03]"
               >
                 {/* Plan header */}
-                <button
-                  onClick={() => setExpandedPlan(isExpanded ? null : plan.id)}
-                  className="flex w-full items-center justify-between p-4"
-                >
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-white">{plan.name}</p>
-                    {plan.notes && (
-                      <p className="mt-0.5 text-xs text-white/30">{plan.notes}</p>
+                <div className="flex items-center p-4">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      // Toggle priority: sort_order 0 = starred, 1 = normal
+                      const newOrder = plan.sort_order === 0 ? 1 : 0
+                      supabase.from('game_plans').update({ sort_order: newOrder }).eq('id', plan.id)
+                        .then(() => loadPlans())
+                    }}
+                    className="mr-3 shrink-0"
+                  >
+                    <Star
+                      className={`size-5 ${plan.sort_order === 0 ? 'fill-amber-400 text-amber-400' : 'text-white/20'}`}
+                    />
+                  </button>
+                  <button
+                    onClick={() => setExpandedPlan(isExpanded ? null : plan.id)}
+                    className="flex flex-1 items-center justify-between"
+                  >
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-white">{plan.name}</p>
+                      {plan.notes && (
+                        <p className="mt-0.5 text-xs text-white/30">{plan.notes}</p>
+                      )}
+                      <p className="mt-1 text-[10px] text-white/20">
+                        {techs.length} technique{techs.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    {isExpanded ? (
+                      <ChevronUp className="size-4 text-white/30" />
+                    ) : (
+                      <ChevronDown className="size-4 text-white/30" />
                     )}
-                    <p className="mt-1 text-[10px] text-white/20">
-                      {techniques.length} technique{techniques.length !== 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  {isExpanded ? (
-                    <ChevronUp className="size-4 text-white/30" />
-                  ) : (
-                    <ChevronDown className="size-4 text-white/30" />
-                  )}
-                </button>
+                  </button>
+                </div>
 
                 <AnimatePresence>
                   {isExpanded && (
@@ -238,50 +259,35 @@ export default function GamePlanPage() {
                       className="overflow-hidden"
                     >
                       <div className="border-t border-white/[0.04] px-4 pb-4 pt-3">
-                        {/* Grouped by priority */}
-                        {[1, 2, 3].map((priority) => {
-                          const group = byPriority(priority)
-                          if (group.length === 0) return null
-                          const { label, style } = PRIORITY_LABELS[priority]
-                          return (
-                            <div key={priority} className="mb-3">
-                              <p className={`mb-1.5 text-[10px] uppercase tracking-widest ${priority === 1 ? 'text-white/50' : 'text-white/25'}`}>
-                                {label}
-                              </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {group.map((gpt) => {
-                                  const tech = gpt.technique
-                                  const color = tech ? CATEGORY_COLORS[tech.category as TechniqueCategory] : '#888'
-                                  return (
-                                    <motion.button
-                                      key={gpt.technique_id}
-                                      whileTap={{ scale: 0.95 }}
-                                      onClick={() => cyclePriority(plan.id, gpt.technique_id, gpt.priority)}
-                                      className="group relative flex items-center gap-1.5 rounded-full border border-white/[0.06] px-2.5 py-1"
-                                      style={{ backgroundColor: `${color}10` }}
-                                    >
-                                      <span className={`text-xs ${style}`}>
-                                        {tech?.name ?? t('gamePlan.unknown')}
-                                      </span>
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation()
-                                          handleRemoveTechnique(plan.id, gpt.technique_id)
-                                        }}
-                                        className="ml-0.5 text-white/20 hover:text-white/50"
-                                      >
-                                        <X className="size-3" />
-                                      </button>
-                                    </motion.button>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          )
-                        })}
-
-                        {techniques.length === 0 && (
-                          <p className="py-2 text-xs text-white/20">{t('gamePlan.noTechniques')}</p>
+                        {/* Flat technique pills */}
+                        {techs.length === 0 ? (
+                          <p className="py-2 text-xs text-white/20">{t('gamePlan.emptyGame')}</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {techs.map((gpt) => {
+                              const tech = gpt.technique
+                              const isStarred = gpt.priority === 1
+                              return (
+                                <motion.div
+                                  key={gpt.technique_id}
+                                  layout
+                                  initial={{ opacity: 0, scale: 0.9 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.06] px-3 py-1.5"
+                                >
+                                  <span className="text-xs text-white/70">
+                                    {tech?.name ?? t('gamePlan.unknown')}
+                                  </span>
+                                  <button
+                                    onClick={() => handleRemoveTechnique(plan.id, gpt.technique_id)}
+                                    className="ml-0.5 shrink-0 text-white/20 hover:text-white/50"
+                                  >
+                                    <X className="size-3" />
+                                  </button>
+                                </motion.div>
+                              )
+                            })}
+                          </div>
                         )}
 
                         {/* Add technique button */}
@@ -290,7 +296,7 @@ export default function GamePlanPage() {
                             setPickerPlanId(plan.id)
                             setSearchQuery('')
                           }}
-                          className="mt-2 flex items-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] px-3 py-2 text-xs text-white/30 transition-colors active:bg-white/[0.04]"
+                          className="mt-3 flex items-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] px-3 py-2 text-xs text-white/30 transition-colors active:bg-white/[0.04]"
                         >
                           <Plus className="size-3" />
                           {t('gamePlan.addTechnique')}
@@ -333,7 +339,7 @@ export default function GamePlanPage() {
         </div>
       )}
 
-      {/* Technique Picker Modal */}
+      {/* Technique Picker Bottom Sheet */}
       <AnimatePresence>
         {pickerPlanId && (
           <motion.div
@@ -377,7 +383,6 @@ export default function GamePlanPage() {
                   const plan = plans.find((p) => p.id === pickerPlanId)
                   const existingIds = plan ? getPlanTechniqueIds(plan) : new Set<string>()
 
-                  // Group by category
                   const grouped = new Map<TechniqueCategory, Technique[]>()
                   for (const tech of filteredTechniques) {
                     const arr = grouped.get(tech.category) ?? []
@@ -400,9 +405,7 @@ export default function GamePlanPage() {
                             <button
                               key={tech.id}
                               disabled={alreadyAdded}
-                              onClick={() => {
-                                handleAddTechnique(pickerPlanId!, tech)
-                              }}
+                              onClick={() => handleAddTechnique(pickerPlanId!, tech)}
                               className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors ${
                                 alreadyAdded
                                   ? 'opacity-30'

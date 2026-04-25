@@ -79,19 +79,12 @@ export default function SessionDetailPage() {
   return (
     <div className="pt-2">
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6">
         <button
           onClick={() => navigate(-1)}
           className="flex size-9 items-center justify-center rounded-full text-zinc-400 active:bg-white/[0.06]"
         >
           <ArrowLeft className="size-5" />
-        </button>
-        <button
-          onClick={() => navigate('/home')}
-          className="flex items-center gap-1 text-xs text-zinc-500 active:text-zinc-300"
-        >
-          <ChevronLeft className="size-3" />
-          {t('session.backToFeed')}
         </button>
       </div>
 

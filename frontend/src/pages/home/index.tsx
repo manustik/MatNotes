@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BookOpen, TrendingUp, Brain, Sparkles, ChevronDown, Trophy, Target, MessageCircle } from 'lucide-react'
 import { useSessionStore } from '@/stores/session-store'
 import { useAiStore } from '@/stores/ai-store'
+import { useAuthStore } from '@/stores/auth-store'
+import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import { SessionCard } from '@/components/session/session-card'
 import { isThisWeek } from '@/lib/utils/date'
@@ -79,13 +81,21 @@ export default function HomePage() {
   const navigate = useNavigate()
   const { sessions, loading, loadInitial, hasMore, loadMore } = useSessionStore()
   const { weeklySummary, loadLatestSummary } = useAiStore()
+  const user = useAuthStore((s) => s.user)
   const { t } = useTranslation()
   const [summaryExpanded, setSummaryExpanded] = useState(false)
+  const [weeklyGoal, setWeeklyGoal] = useState(3)
 
   useEffect(() => {
     loadInitial()
     loadLatestSummary()
   }, [loadInitial, loadLatestSummary])
+
+  useEffect(() => {
+    if (!user) return
+    supabase.from('profiles').select('weekly_goal').eq('id', user.id).single()
+      .then(({ data }) => { if (data?.weekly_goal) setWeeklyGoal(data.weekly_goal) })
+  }, [user])
 
   const weekStats = useMemo(() => {
     const weekSessions = sessions.filter((s) => isThisWeek(s.date))
@@ -99,6 +109,7 @@ export default function HomePage() {
     <div className="pt-2">
       {/* AI Coach card */}
       <motion.button
+        data-tour="ai-coach-card"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => navigate('/ai/insights')}
@@ -215,26 +226,46 @@ export default function HomePage() {
         </motion.div>
       )}
 
-      {/* Weekly stats */}
+      {/* Weekly stats + goal progress */}
       <motion.div
+        data-tour="weekly-stats"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4"
+        className="mb-6 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4"
       >
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
-          <TrendingUp className="size-6 text-white/60" />
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+            <TrendingUp className="size-6 text-white/60" />
+          </div>
+          <div className="flex-1">
+            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-widest text-white/30">
+              {t('home.thisWeek')}
+            </p>
+            <p className="text-lg text-white">
+              <span className="font-bold">{weekStats.count}</span>
+              <span className="text-zinc-400">/{weeklyGoal} {t('home.sessions')} · </span>
+              <span className="font-bold">{weekStats.avg}</span>
+              <span className="text-zinc-400"> {t('home.avg')}</span>
+            </p>
+          </div>
         </div>
-        <div className="flex-1">
-          <p className="mb-0.5 text-[10px] font-medium uppercase tracking-widest text-white/30">
-            {t('home.thisWeek')}
-          </p>
-          <p className="text-lg text-white">
-            <span className="font-bold">{weekStats.count}</span>
-            <span className="text-zinc-400"> {t('home.sessions')} · </span>
-            <span className="font-bold">{weekStats.avg}</span>
-            <span className="text-zinc-400"> {t('home.avg')}</span>
-          </p>
+        {/* Progress bar */}
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <motion.div
+            className="h-full rounded-full"
+            style={{
+              backgroundColor: weekStats.count >= weeklyGoal ? '#34D399' : '#A78BFA',
+            }}
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min((weekStats.count / weeklyGoal) * 100, 100)}%` }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.3 }}
+          />
         </div>
+        {weekStats.count >= weeklyGoal && (
+          <p className="mt-2 text-[10px] font-medium text-emerald-400/70">
+            {t('home.goalReached')}
+          </p>
+        )}
       </motion.div>
 
       {/* Feed */}
