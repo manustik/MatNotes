@@ -20,8 +20,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
 
   init: async () => {
+    console.log('[auth] init started')
     // Set up auth state listener first
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      console.log('[auth] onAuthStateChange:', _event)
       set({
         session,
         user: session?.user ?? null,
@@ -30,7 +32,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       })
     })
 
-    // Race: getSession vs timeout (iOS Safari can hang on getSession)
+    // Race: getSession vs timeout
+    console.log('[auth] calling getSession...')
     try {
       const result = await Promise.race([
         supabase.auth.getSession(),

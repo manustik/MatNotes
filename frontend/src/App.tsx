@@ -46,22 +46,26 @@ function ProtectedRoute() {
   const [shouldTour, setShouldTour] = useState(false)
 
   useEffect(() => {
-    if (!user) return
+    console.log('[onboarding] effect:', { user: !!user, loading, isAuthenticated })
+    if (!user || loading) return
     supabase
       .from('profiles')
       .select('onboarding_completed')
       .eq('id', user.id)
       .single()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        console.log('[onboarding] query result:', { data, error: error?.message })
+        if (error) {
+          setOnboardingChecked(true)
+          return
+        }
         if (data && data.onboarding_completed === false) {
+          console.log('[onboarding] showing onboarding')
           setShowOnboarding(true)
         }
         setOnboardingChecked(true)
       })
-      .catch(() => {
-        setOnboardingChecked(true)
-      })
-  }, [user])
+  }, [user, loading])
 
   // Trigger tour after onboarding completes
   useEffect(() => {
@@ -85,7 +89,7 @@ function ProtectedRoute() {
     setShouldTour(true)
   }, [])
 
-  if (loading || !onboardingChecked) {
+  if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
         <Loader2 className="size-6 animate-spin text-white/40" />
@@ -95,6 +99,14 @@ function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to="/auth/login" replace />
+  }
+
+  if (!onboardingChecked) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
+        <Loader2 className="size-6 animate-spin text-white/40" />
+      </div>
+    )
   }
 
   if (showOnboarding) {

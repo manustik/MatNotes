@@ -397,6 +397,17 @@ export const en = {
   'belt.black': 'Black',
 
   // Onboarding
+  'onboarding.chooseLanguage': 'Choose your language',
+  'onboarding.introTitle': "Let's set up your profile",
+  'onboarding.introSub': 'The information you provide helps our AI coach understand your level, goals, and style to give you personalized training advice and technique recommendations.',
+  'onboarding.skipAll': 'Skip all',
+  'onboarding.weightTitle': "What's your current weight?",
+  'onboarding.weightPlaceholder': 'Your weight',
+  'onboarding.kg': 'kg',
+  'onboarding.gameTitle': "What's your main game?",
+  'onboarding.gameSub': 'Select your favorites',
+  'onboarding.favoriteGuard': 'Favorite guard',
+  'onboarding.goToSubmission': 'Go-to submission',
   'onboarding.welcome': 'Welcome to MatNotes!',
   'onboarding.welcomeSub': "Let's set up your profile. This information helps our AI coach give you personalized training advice.",
   'onboarding.letsGo': "Let's Go",

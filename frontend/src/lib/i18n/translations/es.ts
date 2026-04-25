@@ -397,6 +397,17 @@ export const es = {
   'belt.black': 'Negro',
 
   // Onboarding
+  'onboarding.chooseLanguage': 'Elige tu idioma',
+  'onboarding.introTitle': 'Vamos a configurar tu perfil',
+  'onboarding.introSub': 'La informacion que proporciones ayudara a nuestro coach IA a entender tu nivel, objetivos y estilo para darte consejos de entrenamiento personalizados y recomendaciones de tecnicas.',
+  'onboarding.skipAll': 'Omitir todo',
+  'onboarding.weightTitle': 'Cual es tu peso actual?',
+  'onboarding.weightPlaceholder': 'Tu peso',
+  'onboarding.kg': 'kg',
+  'onboarding.gameTitle': 'Cual es tu juego principal?',
+  'onboarding.gameSub': 'Selecciona tus favoritos',
+  'onboarding.favoriteGuard': 'Guardia favorita',
+  'onboarding.goToSubmission': 'Sumision favorita',
   'onboarding.welcome': 'Bienvenido a MatNotes!',
   'onboarding.welcomeSub': 'Configuremos tu perfil. Esta informacion ayuda a nuestro coach IA a darte consejos de entrenamiento personalizados.',
   'onboarding.letsGo': 'Vamos',

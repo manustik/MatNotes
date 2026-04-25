@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Minus, Plus, Check } from 'lucide-react'
+import { Minus, Plus, Check, Sparkles } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth-store'
 import { useTranslation } from '@/lib/i18n'
+import type { Language } from '@/lib/i18n'
 import type { BeltRank, GiType } from '@/lib/types'
 
 const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
@@ -20,38 +21,81 @@ const GI_OPTIONS: { value: GiType; label: string }[] = [
   { value: 'both', label: 'Both' },
 ]
 
+const GUARD_OPTIONS = [
+  'Closed Guard',
+  'Half Guard',
+  'Butterfly',
+  'De La Riva',
+  'Spider',
+  'Open Guard',
+]
+
+const SUBMISSION_OPTIONS = [
+  'Armbar',
+  'Triangle',
+  'Kimura',
+  'Guillotine',
+  'RNC',
+  'Omoplata',
+]
+
 interface OnboardingPageProps {
   onComplete: () => void
 }
 
 export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const { user } = useAuthStore()
-  const { t } = useTranslation()
+  const { t, language, setLanguage } = useTranslation()
 
   const [step, setStep] = useState(0)
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>(language)
   const [displayName, setDisplayName] = useState('')
   const [beltRank, setBeltRank] = useState<BeltRank>('white')
   const [beltDegrees, setBeltDegrees] = useState(0)
+  const [weightKg, setWeightKg] = useState('')
   const [weeklyGoal, setWeeklyGoal] = useState(3)
   const [giPreference, setGiPreference] = useState<GiType | null>(null)
+  const [favoriteGuards, setFavoriteGuards] = useState<string[]>([])
+  const [goToSubmissions, setGoToSubmissions] = useState<string[]>([])
 
-  const totalSteps = 6
+  const totalSteps = 9
+
+  const toggleInList = (list: string[], item: string, setter: (v: string[]) => void) => {
+    setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item])
+  }
 
   const saveAndNext = async () => {
     if (!user) return
 
-    // Save the current step's data
-    if (step === 1 && displayName.trim()) {
+    if (step === 0) {
+      setLanguage(selectedLanguage)
+      await supabase.from('profiles').update({ language: selectedLanguage }).eq('id', user.id)
+    } else if (step === 2 && displayName.trim()) {
       await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', user.id)
-    } else if (step === 2) {
-      await supabase.from('profiles').update({ belt_rank: beltRank, belt_degrees: beltDegrees }).eq('id', user.id)
     } else if (step === 3) {
+      await supabase.from('profiles').update({ belt_rank: beltRank, belt_degrees: beltDegrees }).eq('id', user.id)
+    } else if (step === 4 && weightKg.trim()) {
+      const weight = parseFloat(weightKg)
+      if (!isNaN(weight) && weight > 0) {
+        await supabase.from('weight_entries').insert({
+          user_id: user.id,
+          weight_kg: weight,
+          date: new Date().toISOString().split('T')[0],
+        })
+      }
+    } else if (step === 5) {
       await supabase.from('profiles').update({ weekly_goal: weeklyGoal }).eq('id', user.id)
+    } else if (step === 7) {
+      localStorage.setItem(
+        'matnotes_game_preferences',
+        JSON.stringify({ favoriteGuards, goToSubmissions })
+      )
     }
-    // Step 4 (gi preference) is informational — we don't have a column for it yet
 
     setStep((s) => s + 1)
   }
+
+  const skipStep = () => setStep((s) => s + 1)
 
   const skipAll = async () => {
     if (!user) return
@@ -65,12 +109,12 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
     onComplete()
   }
 
-  const skipToEnd = () => setStep(5)
+  const skipToEnd = () => setStep(8)
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[#080B12] px-6">
       {/* Progress dots */}
-      {step < 5 && (
+      {step < 8 && (
         <div className="fixed left-1/2 top-12 flex -translate-x-1/2 gap-2">
           {Array.from({ length: totalSteps }).map((_, i) => (
             <div
@@ -83,55 +127,105 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
       )}
 
       <AnimatePresence mode="wait">
-        {/* Step 0: Welcome */}
+        {/* Step 0: Language */}
         {step === 0 && (
           <motion.div
-            key="welcome"
+            key="language"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             className="flex w-full max-w-sm flex-col items-center text-center"
           >
-            {/* Logo */}
+            <h1
+              className="mb-2 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              Choose your language
+            </h1>
+            <p className="mb-8 text-sm text-white/40">Elige tu idioma</p>
+
+            <div className="mb-8 flex w-full gap-3">
+              {([
+                { code: 'en' as Language, label: 'English' },
+                { code: 'es' as Language, label: 'Espanol' },
+              ]).map(({ code, label }) => {
+                const isSelected = selectedLanguage === code
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setSelectedLanguage(code)}
+                    className="flex flex-1 flex-col items-center gap-3 rounded-[14px] border py-8 transition-colors"
+                    style={{
+                      borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
+                      backgroundColor: isSelected ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
+                    }}
+                  >
+                    <span className="text-lg font-semibold text-white">{label}</span>
+                    <div
+                      className={`flex size-5 items-center justify-center rounded-full ${isSelected ? 'bg-white/20' : 'bg-white/[0.04]'}`}
+                    >
+                      {isSelected && <Check className="size-3 text-white" />}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 1: Intro */}
+        {step === 1 && (
+          <motion.div
+            key="intro"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
             <div className="mb-6 flex size-20 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04]">
-              <span
-                className="text-2xl font-bold text-white"
-                style={{ fontFamily: "'Outfit Variable', sans-serif" }}
-              >
-                M
-              </span>
+              <Sparkles className="size-8 text-white" />
             </div>
 
             <h1
               className="mb-3 text-2xl font-bold text-white"
               style={{ fontFamily: "'Outfit Variable', sans-serif" }}
             >
-              {t('onboarding.welcome' as any)}
+              {t('onboarding.introTitle' as any)}
             </h1>
             <p className="mb-10 text-sm leading-relaxed text-white/50">
-              {t('onboarding.welcomeSub' as any)}
+              {t('onboarding.introSub' as any)}
             </p>
 
             <button
               type="button"
-              onClick={() => setStep(1)}
+              onClick={() => setStep(2)}
               className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
             >
               {t('onboarding.letsGo' as any)}
             </button>
             <button
               type="button"
-              onClick={skipAll}
+              onClick={skipToEnd}
               className="text-xs text-white/30 transition-colors active:text-white/50"
             >
-              {t('onboarding.skip' as any)}
+              {t('onboarding.skipAll' as any)}
             </button>
           </motion.div>
         )}
 
-        {/* Step 1: Name */}
-        {step === 1 && (
+        {/* Step 2: Name */}
+        {step === 2 && (
           <motion.div
             key="name"
             initial={{ opacity: 0 }}
@@ -165,7 +259,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             </button>
             <button
               type="button"
-              onClick={skipToEnd}
+              onClick={skipStep}
               className="text-xs text-white/30 transition-colors active:text-white/50"
             >
               {t('onboarding.skip' as any)}
@@ -173,8 +267,8 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 2: Belt Rank */}
-        {step === 2 && (
+        {/* Step 3: Belt Rank */}
+        {step === 3 && (
           <motion.div
             key="belt"
             initial={{ opacity: 0 }}
@@ -270,7 +364,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             </button>
             <button
               type="button"
-              onClick={skipToEnd}
+              onClick={skipStep}
               className="text-xs text-white/30 transition-colors active:text-white/50"
             >
               {t('onboarding.skip' as any)}
@@ -278,8 +372,56 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 3: Training Goals */}
-        {step === 3 && (
+        {/* Step 4: Weight */}
+        {step === 4 && (
+          <motion.div
+            key="weight"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-8 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.weightTitle' as any)}
+            </h1>
+
+            <div className="mb-8 flex w-full items-center gap-3">
+              <input
+                type="number"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                placeholder={t('onboarding.weightPlaceholder' as any)}
+                autoFocus
+                className="w-full rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-4 py-3.5 text-center text-lg text-white placeholder:text-white/20 focus:border-white/[0.12] focus:outline-none"
+              />
+              <span className="text-sm font-medium text-white/40">
+                {t('onboarding.kg' as any)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipStep}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 5: Training Goals */}
+        {step === 5 && (
           <motion.div
             key="goals"
             initial={{ opacity: 0 }}
@@ -332,7 +474,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             </button>
             <button
               type="button"
-              onClick={skipToEnd}
+              onClick={skipStep}
               className="text-xs text-white/30 transition-colors active:text-white/50"
             >
               {t('onboarding.skip' as any)}
@@ -340,8 +482,8 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 4: Gi / No-Gi */}
-        {step === 4 && (
+        {/* Step 6: Gi / No-Gi */}
+        {step === 6 && (
           <motion.div
             key="gi"
             initial={{ opacity: 0 }}
@@ -375,11 +517,11 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
                     }}
                   >
                     <span className="text-lg font-semibold text-white">{label}</span>
-                    {isSelected && (
-                      <div className="flex size-5 items-center justify-center rounded-full bg-white/20">
-                        <Check className="size-3 text-white" />
-                      </div>
-                    )}
+                    <div
+                      className={`flex size-5 items-center justify-center rounded-full ${isSelected ? 'bg-white/20' : 'bg-white/[0.04]'}`}
+                    >
+                      {isSelected && <Check className="size-3 text-white" />}
+                    </div>
                   </button>
                 )
               })}
@@ -387,14 +529,14 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
 
             <button
               type="button"
-              onClick={() => setStep(5)}
+              onClick={() => setStep(7)}
               className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
             >
               {t('onboarding.next' as any)}
             </button>
             <button
               type="button"
-              onClick={skipToEnd}
+              onClick={skipStep}
               className="text-xs text-white/30 transition-colors active:text-white/50"
             >
               {t('onboarding.skip' as any)}
@@ -402,8 +544,97 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 5: All Set */}
-        {step === 5 && (
+        {/* Step 7: Your Game */}
+        {step === 7 && (
+          <motion.div
+            key="game"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-2 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.gameTitle' as any)}
+            </h1>
+            <p className="mb-8 text-sm text-white/40">
+              {t('onboarding.gameSub' as any)}
+            </p>
+
+            {/* Favorite guard */}
+            <div className="mb-6 w-full text-left">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+                {t('onboarding.favoriteGuard' as any)}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {GUARD_OPTIONS.map((guard) => {
+                  const isSelected = favoriteGuards.includes(guard)
+                  return (
+                    <button
+                      key={guard}
+                      type="button"
+                      onClick={() => toggleInList(favoriteGuards, guard, setFavoriteGuards)}
+                      className="rounded-full border px-4 py-2 text-xs font-medium text-white transition-colors"
+                      style={{
+                        borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
+                        backgroundColor: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
+                      }}
+                    >
+                      {guard}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Go-to submission */}
+            <div className="mb-8 w-full text-left">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+                {t('onboarding.goToSubmission' as any)}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SUBMISSION_OPTIONS.map((sub) => {
+                  const isSelected = goToSubmissions.includes(sub)
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => toggleInList(goToSubmissions, sub, setGoToSubmissions)}
+                      className="rounded-full border px-4 py-2 text-xs font-medium text-white transition-colors"
+                      style={{
+                        borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
+                        backgroundColor: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
+                      }}
+                    >
+                      {sub}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipStep}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 8: All Set */}
+        {step === 8 && (
           <motion.div
             key="done"
             initial={{ opacity: 0 }}
@@ -412,7 +643,6 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             transition={{ duration: 0.25 }}
             className="flex w-full max-w-sm flex-col items-center text-center"
           >
-            {/* Celebration icon */}
             <div className="mb-6 flex size-20 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04]">
               <Check className="size-8 text-white" />
             </div>

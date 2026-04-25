@@ -133,26 +133,31 @@
 /* Driver.js dark theme overrides */
 .driver-popover {
   background: rgba(14, 18, 25, 0.95) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   color: white !important;
   border-radius: 14px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
 }
 .driver-popover-title {
   color: white !important;
+  font-weight: 600 !important;
 }
 .driver-popover-description {
   color: rgba(255, 255, 255, 0.5) !important;
 }
 .driver-popover-next-btn,
-.driver-popover-prev-btn {
+.driver-popover-prev-btn,
+.driver-popover-done-btn {
   background: rgba(255, 255, 255, 0.1) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: white !important;
   border-radius: 8px !important;
+  text-shadow: none !important;
 }
 .driver-popover-close-btn {
   color: rgba(255, 255, 255, 0.3) !important;
 }
-.driver-overlay {
-  background: rgba(0, 0, 0, 0.7) !important;
+.driver-active-element {
+  z-index: 10000 !important;
+  position: relative !important;
 }
