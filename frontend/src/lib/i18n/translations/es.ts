@@ -461,4 +461,17 @@ export const es = {
   'upgrade.aiLimitReached': 'Has usado tu analisis IA gratuito este mes',
   'upgrade.photoLimit': 'Limite alcanzado',
   'upgrade.upgradeForMore': 'Mejora a Pro para insights IA ilimitados',
+
+  // Trial
+  'trial.banner': 'Prueba Pro',
+  'trial.daysLeft': '{count} dias restantes',
+  'trial.enjoyPro': 'Disfrutando de Pro? Mejora para mantenerlo',
+  'trial.endsIn': 'Tu prueba termina en {count} dias',
+  'trial.keepPro': 'Suscribete para mantener Pro',
+
+  // AI extras
+  'ai.dailySuggestion': 'Entrena Hoy',
+  'ai.dailySuggestionLocked': 'Mejora a Pro para sugerencias diarias',
+  'ai.postSessionTip': 'Consejo del Coach',
+  'ai.sessionSaved': 'Sesion guardada!',
 }

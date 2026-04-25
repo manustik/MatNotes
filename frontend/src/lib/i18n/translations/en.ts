@@ -461,5 +461,17 @@ export const en = {
   'upgrade.aiLimitReached': "You've used your free AI analysis this month",
   'upgrade.photoLimit': 'Limit reached',
   'upgrade.upgradeForMore': 'Upgrade to Pro for unlimited AI insights',
+
+  // Trial
+  'trial.banner': 'Pro Trial',
+  'trial.daysLeft': '{count} days left',
+  'trial.enjoyPro': 'Enjoying Pro features? Upgrade to keep them',
+  'trial.endsIn': 'Your trial ends in {count} days',
+  'trial.keepPro': 'Subscribe to keep Pro',
+
+  // AI extras
+  'ai.dailySuggestion': 'Train Today',
+  'ai.dailySuggestionLocked': 'Upgrade to Pro for daily training suggestions',
+  'ai.postSessionTip': 'Coach Tip',
+  'ai.sessionSaved': 'Session saved!',
 }
-// NOTE: these were appended - move inside the object if needed

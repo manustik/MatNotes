@@ -23,12 +23,15 @@ import {
   Trash2,
   Plus,
   Users,
+  Sparkles,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useSessionStore } from '@/stores/session-store'
 import { supabase } from '@/lib/supabase'
 import { useTechniqueStore } from '@/stores/technique-store'
 import { useSubscriptionStore } from '@/stores/subscription-store'
 import { useTranslation } from '@/lib/i18n'
+import { apiFetch } from '@/lib/api'
 import type { TechniqueCategory, Technique, GiType, SessionType, SparringRound } from '@/lib/types'
 import { CATEGORY_COLORS, SPARRING_RESULT_LABELS } from '@/lib/types'
 import { ratingColor } from '@/lib/utils/rating'
@@ -282,6 +285,25 @@ export default function NewSessionPage() {
             })
           }
         }
+      }
+
+      // Post-session tip
+      const { isPro } = useSubscriptionStore.getState()
+      if (isPro) {
+        apiFetch<{ tip: string }>('/ai/post-session-tip', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId: session.id }),
+        })
+          .then(({ tip }) => {
+            toast(tip, {
+              duration: 8000,
+              icon: <Sparkles className="size-4 text-[#A78BFA]" />,
+              description: t('ai.postSessionTip' as any),
+            })
+          })
+          .catch(() => {})
+      } else {
+        toast.success(t('ai.sessionSaved' as any))
       }
 
       navigate('/home', { replace: true })

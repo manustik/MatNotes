@@ -134,7 +134,10 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
 
   const finishOnboarding = async () => {
     if (!user) return
-    await supabase.from('profiles').update({ onboarding_completed: true }).eq('id', user.id)
+    await supabase.from('profiles').update({
+      onboarding_completed: true,
+      trial_ends_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    }).eq('id', user.id)
     onComplete()
   }
 

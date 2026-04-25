@@ -11,24 +11,22 @@ const FREE_FEATURES = [
   { key: 'techniques', label: 'All 147 techniques' },
   { key: 'stats', label: 'Full statistics' },
   { key: 'timer', label: 'Round timer' },
+  { key: 'summary', label: 'Weekly summary' },
   { key: 'ai', label: '1 AI analysis/month' },
-  { key: 'summary', label: 'Basic weekly summary' },
-  { key: 'photos', label: '2 photos per session' },
+  { key: 'photos', label: '1 photo per session' },
 ]
 
 const PRO_FEATURES = [
   { key: 'everything', label: 'Everything in Free' },
   { key: 'ai', label: 'Unlimited AI Coach' },
-  { key: 'summary', label: 'AI-powered weekly summary' },
-  { key: 'photos', label: 'Unlimited photos' },
-  { key: 'gameplan', label: 'Full Game Plan' },
+  { key: 'photos', label: '5 photos per session' },
   { key: 'support', label: 'Priority support' },
 ]
 
 export default function UpgradePage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const { isPro, loading, loadSubscription } = useSubscriptionStore()
+  const { isPro, isTrialing, trialDaysLeft, loading, loadSubscription } = useSubscriptionStore()
 
   useEffect(() => {
     loadSubscription()
@@ -77,6 +75,23 @@ export default function UpgradePage() {
           </h1>
         </div>
       </motion.div>
+
+      {/* Trial banner */}
+      {isTrialing && !loading && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="mb-6 rounded-[14px] border border-[#A78BFA]/15 p-4 text-center"
+          style={{
+            background: 'linear-gradient(135deg, rgba(167,139,250,0.08) 0%, rgba(139,92,246,0.04) 100%)',
+          }}
+        >
+          <Sparkles className="mx-auto mb-2 size-5 text-[#A78BFA]/60" />
+          <p className="text-sm font-semibold text-white">
+            {t('trial.endsIn' as any, { count: trialDaysLeft })}
+          </p>
+        </motion.div>
+      )}
 
       {/* Pro banner when already subscribed */}
       {isPro && !loading && (
@@ -170,7 +185,7 @@ export default function UpgradePage() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.15] bg-white/[0.12] px-6 py-3 text-sm font-medium text-white transition-colors active:bg-white/[0.18]"
             >
               <Crown className="size-4 text-[#A78BFA]" />
-              {t('upgrade.upgradeBtn' as any)}
+              {isTrialing ? t('trial.keepPro' as any) : t('upgrade.upgradeBtn' as any)}
             </button>
           )}
         </motion.div>

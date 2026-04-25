@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { BookOpen, TrendingUp, Brain, Sparkles, ChevronDown, Trophy, Target, MessageCircle } from 'lucide-react'
+import { BookOpen, TrendingUp, Brain, Sparkles, ChevronDown, Trophy, Target, MessageCircle, Lock, ArrowRight } from 'lucide-react'
 import { useSessionStore } from '@/stores/session-store'
 import { useAiStore } from '@/stores/ai-store'
 import { useAuthStore } from '@/stores/auth-store'
@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import { SessionCard } from '@/components/session/session-card'
 import { isThisWeek } from '@/lib/utils/date'
+import { apiFetch } from '@/lib/api'
 
 const containerVariants = {
   hidden: {},
@@ -78,21 +79,38 @@ function InfiniteScrollTrigger({ onTrigger, loading }: { onTrigger: () => void; 
   )
 }
 
+interface DailySuggestion {
+  technique_name: string
+  category: string
+  suggestion: string
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const { sessions, loading, loadInitial, hasMore, loadMore } = useSessionStore()
   const { weeklySummary, loadLatestSummary } = useAiStore()
   const user = useAuthStore((s) => s.user)
-  const { isPro, loadSubscription } = useSubscriptionStore()
+  const { isPro, isTrialing, trialDaysLeft, loadSubscription } = useSubscriptionStore()
   const { t } = useTranslation()
   const [summaryExpanded, setSummaryExpanded] = useState(false)
   const [weeklyGoal, setWeeklyGoal] = useState(3)
+  const [dailySuggestion, setDailySuggestion] = useState<DailySuggestion | null>(null)
+  const [suggestionLoading, setSuggestionLoading] = useState(false)
 
   useEffect(() => {
     loadInitial()
     loadLatestSummary()
     loadSubscription()
   }, [loadInitial, loadLatestSummary, loadSubscription])
+
+  useEffect(() => {
+    if (!isPro) return
+    setSuggestionLoading(true)
+    apiFetch<DailySuggestion>('/ai/daily-suggestion')
+      .then(setDailySuggestion)
+      .catch(() => {})
+      .finally(() => setSuggestionLoading(false))
+  }, [isPro])
 
   useEffect(() => {
     if (!user) return
@@ -110,6 +128,35 @@ export default function HomePage() {
 
   return (
     <div className="pt-2">
+      {/* Trial banner */}
+      {isTrialing && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-3 rounded-[14px] border border-[#A78BFA]/15 p-3"
+          style={{
+            background: 'linear-gradient(135deg, rgba(167,139,250,0.08) 0%, rgba(139,92,246,0.04) 100%)',
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="size-4 text-[#A78BFA]/60" />
+              <span className="text-sm font-semibold text-white">{t('trial.banner' as any)}</span>
+              <span className="rounded-full bg-[#A78BFA]/15 px-2 py-0.5 text-[10px] font-bold text-[#A78BFA]">
+                {t('trial.daysLeft' as any, { count: trialDaysLeft })}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate('/upgrade')}
+            className="mt-2 flex items-center gap-1 text-xs text-[#A78BFA]/70 transition-colors active:text-[#A78BFA]"
+          >
+            {t('trial.enjoyPro' as any)}
+            <ArrowRight className="size-3" />
+          </button>
+        </motion.div>
+      )}
+
       {/* AI Coach card */}
       <motion.button
         data-tour="ai-coach-card"
@@ -281,6 +328,67 @@ export default function HomePage() {
           </p>
         )}
       </motion.div>
+
+      {/* Daily Suggestion */}
+      {isPro ? (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="mb-6 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4"
+        >
+          <div className="mb-2 flex items-center gap-2">
+            <Sparkles className="size-4 text-[#A78BFA]/50" />
+            <p className="text-xs font-semibold text-white/70">{t('ai.dailySuggestion' as any)}</p>
+          </div>
+          {suggestionLoading ? (
+            <div className="flex items-center gap-2 py-2">
+              <div className="size-4 animate-spin rounded-full border-2 border-white/10 border-t-white/40" />
+              <span className="text-xs text-white/30">{t('common.loading')}</span>
+            </div>
+          ) : dailySuggestion ? (
+            <div>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="text-sm font-semibold text-white">{dailySuggestion.technique_name}</span>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider"
+                  style={{
+                    backgroundColor: 'rgba(167,139,250,0.1)',
+                    color: '#A78BFA',
+                  }}
+                >
+                  {dailySuggestion.category}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-white/40">{dailySuggestion.suggestion}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-white/30">{t('ai.dailySuggestion' as any)}</p>
+          )}
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.02] p-4 opacity-60"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-white/[0.04]">
+              <Lock className="size-4 text-white/20" />
+            </div>
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-white/40">{t('ai.dailySuggestion' as any)}</p>
+              <button
+                onClick={() => navigate('/upgrade')}
+                className="mt-0.5 text-[11px] text-[#A78BFA]/50 transition-colors active:text-[#A78BFA]"
+              >
+                {t('ai.dailySuggestionLocked' as any)}
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* Feed */}
       <AnimatePresence mode="wait">

@@ -30,7 +30,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
-  const { isPro, loadSubscription } = useSubscriptionStore()
+  const { isPro, isTrialing, trialDaysLeft, loadSubscription } = useSubscriptionStore()
   const { avatarUrl, setAvatarUrl } = useProfileStore()
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
@@ -398,10 +398,16 @@ export default function ProfilePage() {
               <Crown className="size-5 text-[#A78BFA]/60" />
               <div>
                 <p className="text-sm font-medium text-white">
-                  {isPro ? t('upgrade.pro' as any) : t('upgrade.free' as any)}
+                  {isTrialing
+                    ? `${t('upgrade.pro' as any)} ${t('trial.banner' as any)}`
+                    : isPro
+                      ? t('upgrade.pro' as any)
+                      : t('upgrade.free' as any)}
                 </p>
                 <p className="text-xs text-white/30">
-                  {t('upgrade.currentPlan' as any)}
+                  {isTrialing
+                    ? t('trial.daysLeft' as any, { count: trialDaysLeft })
+                    : t('upgrade.currentPlan' as any)}
                 </p>
               </div>
             </div>
