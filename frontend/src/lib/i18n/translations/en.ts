@@ -359,7 +359,7 @@ export const en = {
   'tools.competitions': 'Competitions',
   'tools.competitionsSub': 'Log tournaments and matches',
   'tools.myGame': 'My Game',
-  'tools.myGameSub': 'Define your A-game and B-game',
+  'tools.myGameSub': 'Organize your favorite techniques',
   'tools.curriculum': 'Curriculum',
   'tools.curriculumSub': 'Track technique mastery by belt',
   'tools.timer': 'Round Timer',

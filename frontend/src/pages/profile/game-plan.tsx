@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft,
@@ -213,25 +214,41 @@ export default function GamePlanPage() {
                 className="rounded-[14px] border border-white/[0.06] bg-white/[0.03]"
               >
                 {/* Plan header */}
-                <button
-                  onClick={() => setExpandedPlan(isExpanded ? null : plan.id)}
-                  className="flex w-full items-center justify-between p-4"
-                >
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-white">{plan.name}</p>
-                    {plan.notes && (
-                      <p className="mt-0.5 text-xs text-white/30">{plan.notes}</p>
+                <div className="flex items-center p-4">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      // Toggle priority: sort_order 0 = starred, 1 = normal
+                      const newOrder = plan.sort_order === 0 ? 1 : 0
+                      supabase.from('game_plans').update({ sort_order: newOrder }).eq('id', plan.id)
+                        .then(() => loadPlans())
+                    }}
+                    className="mr-3 shrink-0"
+                  >
+                    <Star
+                      className={`size-5 ${plan.sort_order === 0 ? 'fill-amber-400 text-amber-400' : 'text-white/20'}`}
+                    />
+                  </button>
+                  <button
+                    onClick={() => setExpandedPlan(isExpanded ? null : plan.id)}
+                    className="flex flex-1 items-center justify-between"
+                  >
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-white">{plan.name}</p>
+                      {plan.notes && (
+                        <p className="mt-0.5 text-xs text-white/30">{plan.notes}</p>
+                      )}
+                      <p className="mt-1 text-[10px] text-white/20">
+                        {techs.length} technique{techs.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    {isExpanded ? (
+                      <ChevronUp className="size-4 text-white/30" />
+                    ) : (
+                      <ChevronDown className="size-4 text-white/30" />
                     )}
-                    <p className="mt-1 text-[10px] text-white/20">
-                      {techs.length} technique{techs.length !== 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  {isExpanded ? (
-                    <ChevronUp className="size-4 text-white/30" />
-                  ) : (
-                    <ChevronDown className="size-4 text-white/30" />
-                  )}
-                </button>
+                  </button>
+                </div>
 
                 <AnimatePresence>
                   {isExpanded && (
@@ -256,16 +273,8 @@ export default function GamePlanPage() {
                                   layout
                                   initial={{ opacity: 0, scale: 0.9 }}
                                   animate={{ opacity: 1, scale: 1 }}
-                                  className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.06] px-2.5 py-1"
+                                  className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.06] px-3 py-1.5"
                                 >
-                                  <button
-                                    onClick={() => toggleStar(plan.id, gpt.technique_id, gpt.priority)}
-                                    className="shrink-0"
-                                  >
-                                    <Star
-                                      className={`size-3 ${isStarred ? 'fill-amber-400 text-amber-400' : 'text-white/20'}`}
-                                    />
-                                  </button>
                                   <span className="text-xs text-white/70">
                                     {tech?.name ?? t('gamePlan.unknown')}
                                   </span>

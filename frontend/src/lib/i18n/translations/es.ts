@@ -359,7 +359,7 @@ export const es = {
   'tools.competitions': 'Competiciones',
   'tools.competitionsSub': 'Registra torneos y combates',
   'tools.myGame': 'Mi Juego',
-  'tools.myGameSub': 'Define tu juego A y juego B',
+  'tools.myGameSub': 'Organiza tus tecnicas favoritas',
   'tools.curriculum': 'Currículum',
   'tools.curriculumSub': 'Progreso de técnicas por cinturón',
   'tools.timer': 'Temporizador',
