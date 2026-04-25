@@ -13,6 +13,8 @@ export interface Profile {
   theme: Theme
   language: string | null
   onboarding_completed: boolean
+  subscription_tier: 'free' | 'pro'
+  ai_uses_this_month: number
   created_at: string
   updated_at: string
 }

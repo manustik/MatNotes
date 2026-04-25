@@ -9,6 +9,9 @@ import OpenAI from 'openai';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { AiInsightResponse } from './dto/ai-insight.dto.js';
 import { WeeklySummaryResponse } from './dto/weekly-summary.dto.js';
+import { PostSessionTipResponse } from './dto/post-session-tip.dto.js';
+import { DailySuggestionResponse } from './dto/daily-suggestion.dto.js';
+import { SparringAnalysisResponse } from './dto/sparring-analysis.dto.js';
 
 interface AggregatedContext {
   language: string;
@@ -23,6 +26,7 @@ export class AiService {
 
   // Cache: userId -> { data, timestamp }
   private insightCache = new Map<string, { data: AiInsightResponse; lastSessionDate: string; timestamp: number }>();
+  private dailySuggestionCache = new Map<string, { data: DailySuggestionResponse; timestamp: number }>();
 
   constructor(
     private configService: ConfigService,
@@ -183,6 +187,76 @@ export class AiService {
     return { language, json: context };
   }
 
+  /**
+   * Checks if user has PRO access (subscription or active trial).
+   */
+  private async isProUser(userId: string): Promise<boolean> {
+    const client = this.supabaseService.getClient();
+    const { data: profile } = await client
+      .from('profiles')
+      .select('subscription_tier, trial_ends_at')
+      .eq('id', userId)
+      .single();
+
+    const tier = profile?.subscription_tier || 'free';
+    const trialEndsAt = profile?.trial_ends_at;
+    return tier === 'pro' || (!!trialEndsAt && new Date(trialEndsAt) > new Date());
+  }
+
+  /**
+   * Checks subscription tier and AI usage limits.
+   * FREE tier: max 1 AI insight per month.
+   * PRO tier (or active trial): unlimited.
+   * Resets counter if ai_uses_reset_at is older than 30 days.
+   */
+  private async checkAndIncrementAiUsage(userId: string): Promise<void> {
+    const client = this.supabaseService.getClient();
+
+    const { data: profile } = await client
+      .from('profiles')
+      .select('subscription_tier, ai_uses_this_month, ai_uses_reset_at, trial_ends_at')
+      .eq('id', userId)
+      .single();
+
+    const tier = profile?.subscription_tier || 'free';
+    const trialEndsAt = profile?.trial_ends_at;
+    const isPro = tier === 'pro' || (!!trialEndsAt && new Date(trialEndsAt) > new Date());
+
+    let usesThisMonth = profile?.ai_uses_this_month || 0;
+    const resetAt = profile?.ai_uses_reset_at
+      ? new Date(profile.ai_uses_reset_at)
+      : null;
+
+    // Reset counter if older than 30 days
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    if (!resetAt || resetAt < thirtyDaysAgo) {
+      usesThisMonth = 0;
+      await client
+        .from('profiles')
+        .update({
+          ai_uses_this_month: 0,
+          ai_uses_reset_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+    }
+
+    // Check limit for free tier (no active trial)
+    if (!isPro && usesThisMonth >= 1) {
+      throw new HttpException(
+        'Upgrade to Pro for unlimited AI insights',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    // Increment usage
+    await client
+      .from('profiles')
+      .update({ ai_uses_this_month: usesThisMonth + 1 })
+      .eq('id', userId);
+  }
+
   async generateInsights(userId: string): Promise<AiInsightResponse> {
     // Check cache — if last session hasn't changed, return cached
     const cached = this.insightCache.get(userId);
@@ -202,6 +276,9 @@ export class AiService {
       this.logger.log(`Returning cached insights for user ${userId}`);
       return cached.data;
     }
+
+    // Check subscription limits before making the AI call
+    await this.checkAndIncrementAiUsage(userId);
 
     const { json, language } = await this.gatherUserContext(userId);
     const langLabel = language === 'es' ? 'Spanish' : 'English';
@@ -368,6 +445,268 @@ Return ONLY valid JSON:
 
     if (error || !data) return null;
     return new Date(data.created_at);
+  }
+
+  async generatePostSessionTip(userId: string, sessionId: string): Promise<PostSessionTipResponse> {
+    const isPro = await this.isProUser(userId);
+
+    if (!isPro) {
+      return { tip: 'Great session! Keep training consistently.' };
+    }
+
+    const client = this.supabaseService.getClient();
+
+    const [sessionRes, profileRes] = await Promise.all([
+      client
+        .from('sessions')
+        .select('*, session_techniques(technique_id, techniques(name, category)), sparring_rounds(*)')
+        .eq('id', sessionId)
+        .eq('user_id', userId)
+        .single(),
+      client.from('profiles').select('belt_rank, language').eq('id', userId).single(),
+    ]);
+
+    if (!sessionRes.data) {
+      throw new HttpException('Session not found', HttpStatus.NOT_FOUND);
+    }
+
+    const session = sessionRes.data;
+    const profile = profileRes.data;
+    const language = profile?.language || 'en';
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+    const belt = profile?.belt_rank || 'unknown';
+
+    const techniques = (session.session_techniques || [])
+      .map((st: any) => st.techniques?.name)
+      .filter(Boolean);
+
+    const sparringCount = (session.sparring_rounds || []).length;
+
+    const sessionContext = {
+      date: session.date,
+      type: session.session_type,
+      gi: session.gi_type,
+      duration: session.duration_minutes,
+      rating: session.rating,
+      techniques,
+      sparring_rounds: sparringCount,
+      notes: session.notes?.slice(0, 300) || null,
+      belt,
+    };
+
+    const systemPrompt = `You are a BJJ coach. Based on this training session, give ONE specific actionable tip in 2 sentences max. Respond in ${langLabel}. Return JSON: {"tip": "your tip here"}`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(sessionContext) },
+        ],
+        temperature: 0.7,
+        max_tokens: 200,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('Empty response from AI');
+
+      return this.parseJsonResponse<PostSessionTipResponse>(content);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Failed to generate post-session tip: ${error}`);
+      throw new HttpException(
+        'Failed to generate post-session tip. Please try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  async getDailySuggestion(userId: string): Promise<DailySuggestionResponse | null> {
+    const isPro = await this.isProUser(userId);
+
+    if (!isPro) {
+      return null;
+    }
+
+    // Check 24h cache
+    const cached = this.dailySuggestionCache.get(userId);
+    if (cached && (Date.now() - cached.timestamp) < 24 * 60 * 60 * 1000) {
+      this.logger.log(`Returning cached daily suggestion for user ${userId}`);
+      return cached.data;
+    }
+
+    const client = this.supabaseService.getClient();
+
+    const [profileRes, sessionsRes] = await Promise.all([
+      client.from('profiles').select('belt_rank, language').eq('id', userId).single(),
+      client
+        .from('sessions')
+        .select('date, session_techniques(technique_id, techniques(name, category))')
+        .eq('user_id', userId)
+        .order('date', { ascending: false })
+        .limit(30),
+    ]);
+
+    const profile = profileRes.data;
+    const sessions = sessionsRes.data || [];
+    const language = profile?.language || 'en';
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+    const belt = profile?.belt_rank || 'unknown';
+
+    // Find categories not trained in the last 2 weeks
+    const twoWeeksAgo = new Date();
+    twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+
+    const recentCategories = new Set<string>();
+    const allTechFreq: Record<string, number> = {};
+
+    for (const s of sessions) {
+      const isRecent = new Date(s.date) >= twoWeeksAgo;
+      for (const st of (s as any).session_techniques || []) {
+        const t = (st as any).techniques;
+        if (t) {
+          allTechFreq[t.name] = (allTechFreq[t.name] || 0) + 1;
+          if (isRecent) recentCategories.add(t.category);
+        }
+      }
+    }
+
+    const allCategories = ['guard', 'passes', 'sweeps', 'takedowns', 'submissions', 'escapes', 'positions', 'transitions'];
+    const neglectedCategories = allCategories.filter((c) => !recentCategories.has(c));
+
+    const trainingContext = {
+      belt,
+      total_sessions: sessions.length,
+      most_practiced: Object.entries(allTechFreq).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count })),
+      neglected_categories: neglectedCategories,
+      recently_trained_categories: Array.from(recentCategories),
+    };
+
+    const systemPrompt = `Based on this practitioner's training history, suggest ONE specific technique to train today. Pick something they haven't practiced recently. Respond in ${langLabel}. Return JSON: {"suggestion": "why they should train this", "category": "guard", "technique": "Spider Guard"}`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(trainingContext) },
+        ],
+        temperature: 0.7,
+        max_tokens: 300,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('Empty response from AI');
+
+      const parsed = this.parseJsonResponse<DailySuggestionResponse>(content);
+
+      // Cache for 24 hours
+      this.dailySuggestionCache.set(userId, { data: parsed, timestamp: Date.now() });
+
+      return parsed;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Failed to generate daily suggestion: ${error}`);
+      throw new HttpException(
+        'Failed to generate daily suggestion. Please try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  async analyzeSparring(userId: string): Promise<SparringAnalysisResponse> {
+    const isPro = await this.isProUser(userId);
+
+    if (!isPro) {
+      throw new HttpException(
+        'Upgrade to Pro for sparring analysis',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    const client = this.supabaseService.getClient();
+
+    const [profileRes, sessionsRes] = await Promise.all([
+      client.from('profiles').select('belt_rank, language').eq('id', userId).single(),
+      client
+        .from('sessions')
+        .select('date, sparring_rounds(*)')
+        .eq('user_id', userId)
+        .order('date', { ascending: false })
+        .limit(30),
+    ]);
+
+    const profile = profileRes.data;
+    const sessions = sessionsRes.data || [];
+    const language = profile?.language || 'en';
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+
+    // Group sparring data by partner and submissions
+    const partnerStats: Record<string, { wins: number; losses: number; draws: number; submissions_given: string[]; submissions_received: string[] }> = {};
+    const allRounds: any[] = [];
+
+    for (const s of sessions) {
+      for (const r of (s as any).sparring_rounds || []) {
+        allRounds.push({ ...r, session_date: s.date });
+        const p = r.partner_name || 'Unknown';
+        if (!partnerStats[p]) {
+          partnerStats[p] = { wins: 0, losses: 0, draws: 0, submissions_given: [], submissions_received: [] };
+        }
+
+        if (r.result === 'submission' || r.result === 'positional_win') {
+          partnerStats[p].wins++;
+          if (r.submission_used) partnerStats[p].submissions_given.push(r.submission_used);
+        } else if (r.result === 'submitted' || r.result === 'positional_loss') {
+          partnerStats[p].losses++;
+          if (r.submission_used) partnerStats[p].submissions_received.push(r.submission_used);
+        } else {
+          partnerStats[p].draws++;
+        }
+      }
+    }
+
+    if (allRounds.length === 0) {
+      return { patterns: [{ title: 'No sparring data', description: 'Log some sparring rounds to get analysis.' }] };
+    }
+
+    const sparringContext = {
+      belt: profile?.belt_rank || 'unknown',
+      total_rounds: allRounds.length,
+      partner_stats: Object.entries(partnerStats)
+        .sort((a, b) => {
+          const totalA = a[1].wins + a[1].losses + a[1].draws;
+          const totalB = b[1].wins + b[1].losses + b[1].draws;
+          return totalB - totalA;
+        })
+        .slice(0, 10)
+        .map(([name, stats]) => ({ name, ...stats })),
+    };
+
+    const systemPrompt = `Analyze these sparring rounds and identify 3-5 patterns. Respond in ${langLabel}. Return JSON: {"patterns": [{"title": "...", "description": "..."}]}`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(sparringContext) },
+        ],
+        temperature: 0.7,
+        max_tokens: 1500,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('Empty response from AI');
+
+      return this.parseJsonResponse<SparringAnalysisResponse>(content);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Failed to analyze sparring: ${error}`);
+      throw new HttpException(
+        'Failed to analyze sparring. Please try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
   }
 
   private parseJsonResponse<T>(content: string): T {

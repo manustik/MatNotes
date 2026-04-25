@@ -14,6 +14,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import { useAiStore } from '@/stores/ai-store'
+import { useSubscriptionStore } from '@/stores/subscription-store'
 import { useTranslation } from '@/lib/i18n'
 
 const COOLDOWN_MS = 5 * 60 * 1000 // 5 minutes
@@ -41,6 +42,13 @@ export default function AiInsightsPage() {
   const { t } = useTranslation()
   const { insights, loadingInsights, error, lastInsightsGenerated, generateInsights, clearError } =
     useAiStore()
+  const { tier, aiUsesThisMonth, loadSubscription } = useSubscriptionStore()
+
+  const aiLimitReached = tier === 'free' && aiUsesThisMonth >= 1
+
+  useEffect(() => {
+    loadSubscription()
+  }, [loadSubscription])
 
   const [cooldownRemaining, setCooldownRemaining] = useState(0)
 
@@ -138,8 +146,32 @@ export default function AiInsightsPage() {
         </motion.div>
       )}
 
+      {/* Freemium gate */}
+      {aiLimitReached && !loadingInsights && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mb-6 rounded-[14px] border border-[#A78BFA]/[0.15] bg-[#A78BFA]/[0.04] p-5 text-center"
+        >
+          <p className="mb-1 text-sm font-medium text-white/70">
+            {t('upgrade.aiLimitReached' as any)}
+          </p>
+          <p className="mb-4 text-xs text-white/40">
+            {t('upgrade.upgradeForMore' as any)}
+          </p>
+          <button
+            onClick={() => navigate('/upgrade')}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.15] bg-white/[0.12] px-5 py-2.5 text-sm font-medium text-white transition-colors active:bg-white/[0.18]"
+          >
+            <Sparkles className="size-4 text-[#A78BFA]" />
+            {t('upgrade.upgradeBtn' as any)}
+          </button>
+        </motion.div>
+      )}
+
       {/* Generate button */}
-      {!loadingInsights && (
+      {!loadingInsights && !aiLimitReached && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

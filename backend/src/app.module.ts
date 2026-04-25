@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { SupabaseModule } from './supabase/supabase.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { StripeModule } from './stripe/stripe.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AiModule } from './ai/ai.module.js';
     SupabaseModule,
     AuthModule,
     AiModule,
+    StripeModule,
   ],
 })
 export class AppModule {}

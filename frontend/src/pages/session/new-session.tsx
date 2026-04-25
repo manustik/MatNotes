@@ -23,11 +23,15 @@ import {
   Trash2,
   Plus,
   Users,
+  Sparkles,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useSessionStore } from '@/stores/session-store'
 import { supabase } from '@/lib/supabase'
 import { useTechniqueStore } from '@/stores/technique-store'
+import { useSubscriptionStore } from '@/stores/subscription-store'
 import { useTranslation } from '@/lib/i18n'
+import { apiFetch } from '@/lib/api'
 import type { TechniqueCategory, Technique, GiType, SessionType, SparringRound } from '@/lib/types'
 import { CATEGORY_COLORS, SPARRING_RESULT_LABELS } from '@/lib/types'
 import { ratingColor } from '@/lib/utils/rating'
@@ -148,13 +152,23 @@ export default function NewSessionPage() {
   const [roundSheetOpen, setRoundSheetOpen] = useState(false)
   const [editingRoundIdx, setEditingRoundIdx] = useState<number | null>(null)
 
-  const handlePhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
-    const newPhotos: PhotoPreview[] = files.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      url: URL.createObjectURL(file),
-    }))
+    const { compressImage } = await import('@/lib/utils/image')
+    const photoLimit = useSubscriptionStore.getState().isPro ? 5 : 1
+    const remaining = photoLimit - form.photos.length
+    if (remaining <= 0) return
+
+    const filesToProcess = files.slice(0, remaining)
+    const newPhotos: PhotoPreview[] = []
+    for (const file of filesToProcess) {
+      const compressed = await compressImage(file)
+      newPhotos.push({
+        id: crypto.randomUUID(),
+        file: compressed,
+        url: URL.createObjectURL(compressed),
+      })
+    }
     setForm((prev) => ({ ...prev, photos: [...prev.photos, ...newPhotos] }))
     e.target.value = ''
   }
@@ -271,6 +285,25 @@ export default function NewSessionPage() {
             })
           }
         }
+      }
+
+      // Post-session tip
+      const { isPro } = useSubscriptionStore.getState()
+      if (isPro) {
+        apiFetch<{ tip: string }>('/ai/post-session-tip', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId: session.id }),
+        })
+          .then(({ tip }) => {
+            toast(tip, {
+              duration: 8000,
+              icon: <Sparkles className="size-4 text-[#A78BFA]" />,
+              description: t('ai.postSessionTip' as any),
+            })
+          })
+          .catch(() => {})
+      } else {
+        toast.success(t('ai.sessionSaved' as any))
       }
 
       navigate('/home', { replace: true })
@@ -625,17 +658,23 @@ export default function NewSessionPage() {
                       </button>
                     </div>
                   ))}
-                  <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/[0.1] bg-white/[0.02] text-white/30 transition-colors active:bg-white/[0.05]">
-                    <ImagePlus className="size-5" />
-                    <span className="text-[9px] font-medium">{t('session.addPhoto')}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handlePhotos}
-                      className="hidden"
-                    />
-                  </label>
+                  {form.photos.length < (useSubscriptionStore.getState().isPro ? 5 : 1) ? (
+                    <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/[0.1] bg-white/[0.02] text-white/30 transition-colors active:bg-white/[0.05]">
+                      <ImagePlus className="size-5" />
+                      <span className="text-[9px] font-medium">{t('session.addPhoto')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handlePhotos}
+                        className="hidden"
+                      />
+                    </label>
+                  ) : (
+                    <div className="flex size-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/[0.04] text-white/15">
+                      <span className="text-[9px]">{t('upgrade.photoLimit' as any)}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

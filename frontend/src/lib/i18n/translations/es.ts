@@ -447,4 +447,31 @@ export const es = {
   'tour.aiCoach': 'Pulsa aqui para obtener insights personalizados de tu coach IA. Analiza todas tus sesiones y te da consejos especificos.',
   'tour.weeklyStatsTitle': 'Resumen Semanal',
   'tour.weeklyStats': 'Tu resumen semanal de entrenamiento — numero de sesiones y calificacion promedio.',
+
+  // Upgrade / Subscription
+  'upgrade.title': 'MatNotes Pro',
+  'upgrade.free': 'Gratis',
+  'upgrade.pro': 'Pro',
+  'upgrade.currentPlan': 'Plan actual',
+  'upgrade.upgradeBtn': 'Mejorar a Pro',
+  'upgrade.manageBtn': 'Gestionar Suscripcion',
+  'upgrade.perMonth': '/mes',
+  'upgrade.unlimited': 'Ilimitado',
+  'upgrade.freeAiLimit': '1 analisis/mes',
+  'upgrade.aiLimitReached': 'Has usado tu analisis IA gratuito este mes',
+  'upgrade.photoLimit': 'Limite alcanzado',
+  'upgrade.upgradeForMore': 'Mejora a Pro para insights IA ilimitados',
+
+  // Trial
+  'trial.banner': 'Prueba Pro',
+  'trial.daysLeft': '{count} dias restantes',
+  'trial.enjoyPro': 'Disfrutando de Pro? Mejora para mantenerlo',
+  'trial.endsIn': 'Tu prueba termina en {count} dias',
+  'trial.keepPro': 'Suscribete para mantener Pro',
+
+  // AI extras
+  'ai.dailySuggestion': 'Entrena Hoy',
+  'ai.dailySuggestionLocked': 'Mejora a Pro para sugerencias diarias',
+  'ai.postSessionTip': 'Consejo del Coach',
+  'ai.sessionSaved': 'Sesion guardada!',
 }

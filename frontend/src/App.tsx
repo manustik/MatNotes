@@ -27,6 +27,7 @@ const CompetitionDetailPage = lazy(() => import('@/pages/profile/competitions/co
 const EditCompetitionPage = lazy(() => import('@/pages/profile/competitions/edit-competition'))
 const GamePlanPage = lazy(() => import('@/pages/profile/game-plan'))
 const AiInsightsPage = lazy(() => import('@/pages/ai/insights'))
+const UpgradePage = lazy(() => import('@/pages/upgrade'))
 const ToolsPage = lazy(() => import('@/pages/tools'))
 const TimerPage = lazy(() => import('@/pages/tools/timer'))
 
@@ -185,6 +186,7 @@ export default function App() {
               <Route path="/profile/competitions/:id/edit" element={<EditCompetitionPage />} />
               <Route path="/profile/game-plan" element={<GamePlanPage />} />
               <Route path="/ai/insights" element={<AiInsightsPage />} />
+              <Route path="/upgrade" element={<UpgradePage />} />
             </Route>
           </Route>
 
