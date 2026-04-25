@@ -10,21 +10,8 @@ import { Input } from '@/components/ui/input'
 function FloatingOrbs() {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <motion.div
-        className="absolute -left-20 -top-20 size-72 rounded-full bg-white/[0.04] blur-[120px]"
-        animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="absolute -bottom-20 -right-20 size-72 rounded-full bg-white/[0.03] blur-[120px]"
-        animate={{ x: [0, -30, 0], y: [0, -40, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="absolute left-1/2 top-1/3 size-48 rounded-full bg-white/[0.02] blur-[100px]"
-        animate={{ x: [0, -20, 20, 0], y: [0, 20, -10, 0] }}
-        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-      />
+      <div className="absolute -left-20 -top-20 size-72 rounded-full bg-white/[0.03]" style={{ filter: 'blur(80px)' }} />
+      <div className="absolute -bottom-20 -right-20 size-60 rounded-full bg-white/[0.02]" style={{ filter: 'blur(80px)' }} />
     </div>
   )
 }
