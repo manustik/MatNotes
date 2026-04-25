@@ -20,8 +20,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
 
   init: async () => {
-    // Listen for auth changes first
-    supabase.auth.onAuthStateChange((_event, session) => {
+    // Set up auth state listener first
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       set({
         session,
         user: session?.user ?? null,
@@ -30,14 +30,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       })
     })
 
-    // Then check current session with timeout
+    // Race: getSession vs timeout (iOS Safari can hang on getSession)
     try {
-      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))
-      const sessionPromise = supabase.auth.getSession().then((r) => r.data.session)
-      const session = await Promise.race([sessionPromise, timeout])
+      const result = await Promise.race([
+        supabase.auth.getSession(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+      ])
 
-      // Only update if still loading (onAuthStateChange may have already fired)
       if (get().loading) {
+        const session = result && 'data' in result ? result.data.session : null
         set({
           session,
           user: session?.user ?? null,
@@ -46,7 +47,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         })
       }
     } catch {
-      // If getSession fails, still mark as loaded
       if (get().loading) {
         set({ loading: false })
       }
