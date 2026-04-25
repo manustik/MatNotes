@@ -63,15 +63,24 @@ export class StripeController {
 
   @Post('webhook')
   async handleWebhook(
-    @Req() req: Request,
+    @Req() req: Request & { rawBody?: Buffer },
     @Headers('stripe-signature') signature: string,
     @Res() res: Response,
   ) {
     try {
-      await this.stripeService.handleWebhook(req.body as Buffer, signature);
+      const rawBody = req.rawBody ?? req.body;
+      if (!rawBody || !signature) {
+        res.status(400).json({ error: 'Missing body or signature' });
+        return;
+      }
+      await this.stripeService.handleWebhook(
+        Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(JSON.stringify(rawBody)),
+        signature,
+      );
       res.status(200).json({ received: true });
-    } catch {
-      res.status(400).json({ error: 'Webhook error' });
+    } catch (err: any) {
+      console.error('Webhook error:', err?.message);
+      res.status(400).json({ error: 'Webhook error', message: err?.message });
     }
   }
 
