@@ -41,6 +41,7 @@ export default function UpgradePage() {
     try {
       const { url } = await apiFetch<{ url: string }>('/stripe/create-checkout', {
         method: 'POST',
+        body: JSON.stringify({ returnUrl: window.location.origin + '/home' }),
       })
       if (url) window.location.href = url
     } catch (err) {
@@ -52,6 +53,7 @@ export default function UpgradePage() {
     try {
       const { url } = await apiFetch<{ url: string }>('/stripe/create-portal', {
         method: 'POST',
+        body: JSON.stringify({ returnUrl: window.location.origin + '/profile' }),
       })
       if (url) window.location.href = url
     } catch (err) {
