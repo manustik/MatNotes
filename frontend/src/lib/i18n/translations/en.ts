@@ -430,9 +430,14 @@ export const en = {
   'onboarding.favoriteSweeps': 'Favorite sweeps',
 
   // App Tour
-  'tour.fab': 'Tap here to log a new training session',
+  'tour.fab': 'Tap the + button on the bottom right to log a new training session',
+  'tour.fabTitle': 'New Session',
   'tour.home': 'Your training feed with all your sessions',
+  'tour.homeTitle': 'Home',
   'tour.tools': 'Access AI Coach, weight tracker, competitions and more',
+  'tour.toolsTitle': 'Tools',
   'tour.stats': 'View your training statistics and progress',
+  'tour.statsTitle': 'Stats',
   'tour.profile': 'Manage your profile and settings',
+  'tour.profileTitle': 'Profile',
 }

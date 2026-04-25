@@ -430,9 +430,14 @@ export const es = {
   'onboarding.favoriteSweeps': 'Raspados favoritos',
 
   // App Tour
-  'tour.fab': 'Toca aqui para registrar una nueva sesion de entrenamiento',
+  'tour.fab': 'Pulsa el boton + abajo a la derecha para registrar una nueva sesion',
+  'tour.fabTitle': 'Nueva Sesion',
   'tour.home': 'Tu feed de entrenamiento con todas tus sesiones',
+  'tour.homeTitle': 'Inicio',
   'tour.tools': 'Accede al Coach IA, control de peso, competencias y mas',
+  'tour.toolsTitle': 'Herramientas',
   'tour.stats': 'Ve tus estadisticas de entrenamiento y progreso',
+  'tour.statsTitle': 'Estadisticas',
   'tour.profile': 'Administra tu perfil y configuracion',
+  'tour.profileTitle': 'Perfil',
 }

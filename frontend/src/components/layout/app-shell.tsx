@@ -3,6 +3,7 @@ import { Outlet, Link } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
 import { useProfileStore } from '@/stores/profile-store'
 import { BottomNav } from './bottom-nav'
+import { AppTour } from '../app-tour'
 
 export function AppShell() {
   const user = useAuthStore((s) => s.user)
@@ -44,6 +45,7 @@ export function AppShell() {
       </main>
 
       <BottomNav />
+      <AppTour />
     </div>
   )
 }

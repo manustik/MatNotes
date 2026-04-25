@@ -67,9 +67,10 @@ function ProtectedRoute() {
       })
   }, [user, loading])
 
-  // Trigger tour after onboarding completes
+  // Trigger tour after onboarding completes (or always for testing)
+  // TODO: Remove `true ||` before merging
   useEffect(() => {
-    if (!shouldTour) return
+    if (!(true || shouldTour)) return
     // Wait for AppShell to render with nav elements
     const timer = setTimeout(() => {
       startAppTour({
