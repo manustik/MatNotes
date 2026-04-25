@@ -77,20 +77,31 @@ export class StripeService {
           break;
         }
 
-        const subscription = await this.stripe.subscriptions.retrieve(
-          obj.subscription as string,
-        );
+        let expiresAt: string | null = null;
+        try {
+          if (obj.subscription) {
+            const subscription = await this.stripe.subscriptions.retrieve(
+              obj.subscription as string,
+            );
+            const periodEnd = (subscription as any).current_period_end;
+            if (periodEnd && typeof periodEnd === 'number') {
+              expiresAt = new Date(periodEnd * 1000).toISOString();
+            }
+          }
+        } catch (e) {
+          this.logger.warn(`Could not retrieve subscription: ${e}`);
+        }
+
+        const updateData: Record<string, any> = {
+          subscription_tier: 'pro',
+          stripe_customer_id: obj.customer as string,
+          stripe_subscription_id: obj.subscription as string,
+        };
+        if (expiresAt) updateData.subscription_expires_at = expiresAt;
 
         const { error } = await client
           .from('profiles')
-          .update({
-            subscription_tier: 'pro',
-            stripe_customer_id: obj.customer as string,
-            stripe_subscription_id: obj.subscription as string,
-            subscription_expires_at: new Date(
-              (subscription as any).current_period_end * 1000,
-            ).toISOString(),
-          })
+          .update(updateData)
           .eq('id', userId);
 
         if (error) {
@@ -102,13 +113,14 @@ export class StripeService {
       }
 
       case 'customer.subscription.updated': {
+        const periodEnd = (obj as any).current_period_end;
+        const updateFields: Record<string, any> = {};
+        if (periodEnd && typeof periodEnd === 'number') {
+          updateFields.subscription_expires_at = new Date(periodEnd * 1000).toISOString();
+        }
         const { error } = await client
           .from('profiles')
-          .update({
-            subscription_expires_at: new Date(
-              obj.current_period_end * 1000,
-            ).toISOString(),
-          })
+          .update(Object.keys(updateFields).length > 0 ? updateFields : { subscription_tier: 'pro' })
           .eq('stripe_subscription_id', obj.id as string);
 
         if (error) {
