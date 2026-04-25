@@ -146,6 +146,7 @@ export default function NewSessionPage() {
     sparringRounds: [],
   })
   const [roundSheetOpen, setRoundSheetOpen] = useState(false)
+  const [editingRoundIdx, setEditingRoundIdx] = useState<number | null>(null)
 
   const handlePhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
@@ -545,9 +546,10 @@ export default function NewSessionPage() {
                     {form.sparringRounds.map((round, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
+                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 active:bg-white/[0.06]"
+                        onClick={() => { setEditingRoundIdx(idx); setRoundSheetOpen(true) }}
                       >
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 cursor-pointer">
                           <p className="text-sm font-medium text-white">{round.partner_name}</p>
                           <p className="truncate text-xs text-white/30">
                             {round.result ? t(`sparring.${round.result}` as any) : t('session.noResult')}
@@ -707,13 +709,24 @@ export default function NewSessionPage() {
 
       <SparringRoundSheet
         open={roundSheetOpen}
-        onClose={() => setRoundSheetOpen(false)}
-        onAdd={(round) =>
-          setForm((prev) => ({
-            ...prev,
-            sparringRounds: [...prev.sparringRounds, round],
-          }))
-        }
+        onClose={() => { setRoundSheetOpen(false); setEditingRoundIdx(null) }}
+        initial={editingRoundIdx !== null ? form.sparringRounds[editingRoundIdx] : undefined}
+        onAdd={(round) => {
+          if (editingRoundIdx !== null) {
+            // Edit existing round
+            setForm((prev) => ({
+              ...prev,
+              sparringRounds: prev.sparringRounds.map((r, i) => i === editingRoundIdx ? round : r),
+            }))
+          } else {
+            // Add new round
+            setForm((prev) => ({
+              ...prev,
+              sparringRounds: [...prev.sparringRounds, round],
+            }))
+          }
+          setEditingRoundIdx(null)
+        }}
       />
     </div>
   )
