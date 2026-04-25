@@ -228,6 +228,8 @@ For technique_suggestions: Use your expert BJJ knowledge to REASON about what te
 
 Be SPECIFIC: don't say "work on escapes", say "learn the elbow-knee mount escape because you're getting caught in mount by arm triangles — this escape specifically addresses the underhook problem that leads to arm triangles".
 
+IMPORTANT: Write naturally as a coach. NEVER include JSON field names, variable names, or technical data keys in your responses (e.g., never write "neglected_categories", "rating_trend", "positional_loss" etc). Translate all data into natural human language.
+
 Return ONLY valid JSON:
 {
   "summary": "2-3 sentence coach assessment, like you're talking to the student after watching them train",
