@@ -415,7 +415,7 @@ export default function ProfilePage() {
               <button
                 onClick={async () => {
                   try {
-                    const { url } = await apiFetch<{ url: string }>('/stripe/create-portal', { method: 'POST' })
+                    const { url } = await apiFetch<{ url: string }>('/stripe/create-portal', { method: 'POST', body: JSON.stringify({ returnUrl: window.location.origin + '/profile' }) })
                     if (url) window.location.href = url
                   } catch (err) {
                     console.error('Failed to open portal:', err)
