@@ -41,7 +41,10 @@ export function isThisWeek(dateStr: string): boolean {
   const date = new Date(dateStr + (dateStr.includes('T') ? '' : 'T00:00:00'))
   const now = new Date()
   const startOfWeek = new Date(now)
-  startOfWeek.setDate(now.getDate() - now.getDay())
+  // Week starts Monday: Sunday(0) → 6 days back, Monday(1) → 0, Tuesday(2) → 1, etc.
+  const day = now.getDay()
+  const daysSinceMonday = day === 0 ? 6 : day - 1
+  startOfWeek.setDate(now.getDate() - daysSinceMonday)
   startOfWeek.setHours(0, 0, 0, 0)
   return date >= startOfWeek && date <= now
 }
