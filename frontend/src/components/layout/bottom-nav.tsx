@@ -4,10 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from '@/lib/i18n'
 
 const tabDefs = [
-  { to: '/home', icon: Home, labelKey: 'nav.home' },
-  { to: '/tools', icon: Compass, labelKey: 'nav.tools' },
-  { to: '/stats', icon: BarChart2, labelKey: 'nav.stats' },
-  { to: '/profile', icon: User, labelKey: 'nav.profile' },
+  { to: '/home', icon: Home, labelKey: 'nav.home', tourId: 'nav-home' },
+  { to: '/tools', icon: Compass, labelKey: 'nav.tools', tourId: 'nav-tools' },
+  { to: '/stats', icon: BarChart2, labelKey: 'nav.stats', tourId: 'nav-stats' },
+  { to: '/profile', icon: User, labelKey: 'nav.profile', tourId: 'nav-profile' },
 ] as const
 
 export function BottomNav() {
@@ -31,7 +31,7 @@ export function BottomNav() {
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
             onClick={() => navigate('/session/new')}
-            className="fixed right-5 z-50 flex size-14 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_4px_20px_rgba(255,255,255,0.08),0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-xl"
+            className="matnotes-fab fixed right-5 z-50 flex size-14 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_4px_20px_rgba(255,255,255,0.08),0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-xl"
             style={{ bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 76px)' }}
             whileTap={{ scale: 0.88 }}
           >
@@ -47,7 +47,7 @@ export function BottomNav() {
             const isActive = location.pathname.startsWith(tab.to)
 
             return (
-              <NavLink key={tab.to} to={tab.to} className="flex-1">
+              <NavLink key={tab.to} to={tab.to} className="flex-1" data-tour={tab.tourId}>
                 <motion.div
                   className="relative flex h-11 items-center justify-center"
                   whileTap={{ scale: 0.92 }}

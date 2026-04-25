@@ -1,16 +1,19 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Toaster } from 'sonner'
-import { I18nProvider } from '@/lib/i18n'
+import { I18nProvider, useTranslation } from '@/lib/i18n'
 import { useAuthStore } from '@/stores/auth-store'
 import { AppShell } from '@/components/layout/app-shell'
+import { supabase } from '@/lib/supabase'
+import { startAppTour } from '@/lib/app-tour'
 
 // Lazy load all pages
 const LoginPage = lazy(() => import('@/pages/auth/login'))
 const RegisterPage = lazy(() => import('@/pages/auth/register'))
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/forgot-password'))
 const ResetPasswordPage = lazy(() => import('@/pages/auth/reset-password'))
+const OnboardingPage = lazy(() => import('@/pages/onboarding'))
 const HomePage = lazy(() => import('@/pages/home'))
 const NewSessionPage = lazy(() => import('@/pages/session/new-session'))
 const SessionDetailPage = lazy(() => import('@/pages/session/session-detail'))
@@ -36,9 +39,53 @@ function LoadingFallback() {
 }
 
 function ProtectedRoute() {
-  const { isAuthenticated, loading } = useAuthStore()
+  const { isAuthenticated, loading, user } = useAuthStore()
+  const { t } = useTranslation()
+  const [onboardingChecked, setOnboardingChecked] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+  const [shouldTour, setShouldTour] = useState(false)
 
-  if (loading) {
+  useEffect(() => {
+    if (!user) return
+    supabase
+      .from('profiles')
+      .select('onboarding_completed')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        if (data && data.onboarding_completed === false) {
+          setShowOnboarding(true)
+        }
+        setOnboardingChecked(true)
+      })
+      .catch(() => {
+        setOnboardingChecked(true)
+      })
+  }, [user])
+
+  // Trigger tour after onboarding completes
+  useEffect(() => {
+    if (!shouldTour) return
+    // Wait for AppShell to render with nav elements
+    const timer = setTimeout(() => {
+      startAppTour({
+        fab: t('tour.fab' as any),
+        home: t('tour.home' as any),
+        tools: t('tour.tools' as any),
+        stats: t('tour.stats' as any),
+        profile: t('tour.profile' as any),
+      })
+      setShouldTour(false)
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [shouldTour, t])
+
+  const handleOnboardingComplete = useCallback(() => {
+    setShowOnboarding(false)
+    setShouldTour(true)
+  }, [])
+
+  if (loading || !onboardingChecked) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
         <Loader2 className="size-6 animate-spin text-white/40" />
@@ -48,6 +95,14 @@ function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to="/auth/login" replace />
+  }
+
+  if (showOnboarding) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <OnboardingPage onComplete={handleOnboardingComplete} />
+      </Suspense>
+    )
   }
 
   return <Outlet />

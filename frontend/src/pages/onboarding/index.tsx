@@ -1,0 +1,442 @@
+import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Minus, Plus, Check } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/stores/auth-store'
+import { useTranslation } from '@/lib/i18n'
+import type { BeltRank, GiType } from '@/lib/types'
+
+const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
+  { rank: 'white', color: '#F5F5F5', labelKey: 'belt.white' },
+  { rank: 'blue', color: '#1565C0', labelKey: 'belt.blue' },
+  { rank: 'purple', color: '#7B1FA2', labelKey: 'belt.purple' },
+  { rank: 'brown', color: '#5D4037', labelKey: 'belt.brown' },
+  { rank: 'black', color: '#212121', labelKey: 'belt.black' },
+]
+
+const GI_OPTIONS: { value: GiType; label: string }[] = [
+  { value: 'gi', label: 'Gi' },
+  { value: 'nogi', label: 'No-Gi' },
+  { value: 'both', label: 'Both' },
+]
+
+interface OnboardingPageProps {
+  onComplete: () => void
+}
+
+export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
+  const { user } = useAuthStore()
+  const { t } = useTranslation()
+
+  const [step, setStep] = useState(0)
+  const [displayName, setDisplayName] = useState('')
+  const [beltRank, setBeltRank] = useState<BeltRank>('white')
+  const [beltDegrees, setBeltDegrees] = useState(0)
+  const [weeklyGoal, setWeeklyGoal] = useState(3)
+  const [giPreference, setGiPreference] = useState<GiType | null>(null)
+
+  const totalSteps = 6
+
+  const saveAndNext = async () => {
+    if (!user) return
+
+    // Save the current step's data
+    if (step === 1 && displayName.trim()) {
+      await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', user.id)
+    } else if (step === 2) {
+      await supabase.from('profiles').update({ belt_rank: beltRank, belt_degrees: beltDegrees }).eq('id', user.id)
+    } else if (step === 3) {
+      await supabase.from('profiles').update({ weekly_goal: weeklyGoal }).eq('id', user.id)
+    }
+    // Step 4 (gi preference) is informational — we don't have a column for it yet
+
+    setStep((s) => s + 1)
+  }
+
+  const skipAll = async () => {
+    if (!user) return
+    await supabase.from('profiles').update({ onboarding_completed: true }).eq('id', user.id)
+    onComplete()
+  }
+
+  const finishOnboarding = async () => {
+    if (!user) return
+    await supabase.from('profiles').update({ onboarding_completed: true }).eq('id', user.id)
+    onComplete()
+  }
+
+  const skipToEnd = () => setStep(5)
+
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#080B12] px-6">
+      {/* Progress dots */}
+      {step < 5 && (
+        <div className="fixed left-1/2 top-12 flex -translate-x-1/2 gap-2">
+          {Array.from({ length: totalSteps }).map((_, i) => (
+            <div
+              key={i}
+              className="size-1.5 rounded-full transition-colors duration-300"
+              style={{ backgroundColor: i === step ? 'white' : 'rgba(255,255,255,0.15)' }}
+            />
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence mode="wait">
+        {/* Step 0: Welcome */}
+        {step === 0 && (
+          <motion.div
+            key="welcome"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            {/* Logo */}
+            <div className="mb-6 flex size-20 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04]">
+              <span
+                className="text-2xl font-bold text-white"
+                style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+              >
+                M
+              </span>
+            </div>
+
+            <h1
+              className="mb-3 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.welcome' as any)}
+            </h1>
+            <p className="mb-10 text-sm leading-relaxed text-white/50">
+              {t('onboarding.welcomeSub' as any)}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.letsGo' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipAll}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 1: Name */}
+        {step === 1 && (
+          <motion.div
+            key="name"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-8 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.nameTitle' as any)}
+            </h1>
+
+            <input
+              type="text"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder={t('onboarding.namePlaceholder' as any)}
+              autoFocus
+              className="mb-8 w-full rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-4 py-3.5 text-center text-lg text-white placeholder:text-white/20 focus:border-white/[0.12] focus:outline-none"
+            />
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipToEnd}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 2: Belt Rank */}
+        {step === 2 && (
+          <motion.div
+            key="belt"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-2 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.beltTitle' as any)}
+            </h1>
+            <p className="mb-8 text-sm text-white/40">
+              {t('onboarding.beltSub' as any)}
+            </p>
+
+            {/* Belt circles */}
+            <div className="mb-6 flex justify-center gap-5">
+              {BELT_COLORS.map(({ rank, color, labelKey }) => {
+                const isSelected = beltRank === rank
+                return (
+                  <button
+                    key={rank}
+                    type="button"
+                    onClick={() => setBeltRank(rank)}
+                    className="flex flex-col items-center gap-2"
+                  >
+                    <div className="relative flex size-14 items-center justify-center">
+                      <div
+                        className="size-11 rounded-full transition-transform"
+                        style={{
+                          backgroundColor: color,
+                          border:
+                            rank === 'white'
+                              ? '1px solid rgba(255,255,255,0.15)'
+                              : rank === 'black'
+                                ? '1px solid rgba(255,255,255,0.1)'
+                                : 'none',
+                          transform: isSelected ? 'scale(1.15)' : 'scale(1)',
+                        }}
+                      />
+                      {isSelected && (
+                        <div
+                          className="pointer-events-none absolute inset-0 rounded-full ring-2"
+                          style={{
+                            boxShadow: `0 0 12px ${color}40`,
+                            '--tw-ring-color': `${color}90`,
+                          } as React.CSSProperties}
+                        />
+                      )}
+                    </div>
+                    <span className={`text-[10px] font-medium ${isSelected ? 'text-white' : 'text-white/30'}`}>
+                      {t(labelKey as any)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Stripes */}
+            <div className="mb-8">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+                {t('profile.stripes' as any)}
+              </p>
+              <div className="flex justify-center gap-3">
+                {[0, 1, 2, 3, 4].map((degree) => {
+                  const isActive = degree <= beltDegrees && degree > 0
+                  return (
+                    <button
+                      key={degree}
+                      type="button"
+                      onClick={() => setBeltDegrees(degree)}
+                      className="h-2 w-10 rounded-full transition-colors"
+                      style={{
+                        backgroundColor: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.06)',
+                        boxShadow: isActive ? '0 0 8px rgba(255,255,255,0.25)' : 'none',
+                        border: degree === 0 ? '1px solid rgba(255,255,255,0.1)' : 'none',
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipToEnd}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 3: Training Goals */}
+        {step === 3 && (
+          <motion.div
+            key="goals"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-8 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.goalsTitle' as any)}
+            </h1>
+
+            <div className="mb-8 flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => setWeeklyGoal((g) => Math.max(1, g - 1))}
+                className="flex size-12 items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.08] active:bg-white/[0.12]"
+              >
+                <Minus className="size-5 text-white/70" />
+              </button>
+              <div className="flex flex-col items-center">
+                <span
+                  className="text-6xl font-bold text-white"
+                  style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+                >
+                  {weeklyGoal}
+                </span>
+                <span className="mt-1 text-sm text-white/30">
+                  {t('onboarding.goalsSub' as any)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWeeklyGoal((g) => Math.min(14, g + 1))}
+                className="flex size-12 items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.08] active:bg-white/[0.12]"
+              >
+                <Plus className="size-5 text-white/70" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={saveAndNext}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipToEnd}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 4: Gi / No-Gi */}
+        {step === 4 && (
+          <motion.div
+            key="gi"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            <h1
+              className="mb-2 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.giTitle' as any)}
+            </h1>
+            <p className="mb-8 text-sm text-white/40">
+              {t('onboarding.giSub' as any)}
+            </p>
+
+            <div className="mb-8 flex w-full gap-3">
+              {GI_OPTIONS.map(({ value, label }) => {
+                const isSelected = giPreference === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setGiPreference(value)}
+                    className="flex flex-1 flex-col items-center gap-2 rounded-[14px] border py-6 transition-colors"
+                    style={{
+                      borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
+                      backgroundColor: isSelected ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
+                    }}
+                  >
+                    <span className="text-lg font-semibold text-white">{label}</span>
+                    {isSelected && (
+                      <div className="flex size-5 items-center justify-center rounded-full bg-white/20">
+                        <Check className="size-3 text-white" />
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStep(5)}
+              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.next' as any)}
+            </button>
+            <button
+              type="button"
+              onClick={skipToEnd}
+              className="text-xs text-white/30 transition-colors active:text-white/50"
+            >
+              {t('onboarding.skip' as any)}
+            </button>
+          </motion.div>
+        )}
+
+        {/* Step 5: All Set */}
+        {step === 5 && (
+          <motion.div
+            key="done"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex w-full max-w-sm flex-col items-center text-center"
+          >
+            {/* Celebration icon */}
+            <div className="mb-6 flex size-20 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04]">
+              <Check className="size-8 text-white" />
+            </div>
+
+            <h1
+              className="mb-3 text-2xl font-bold text-white"
+              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
+            >
+              {t('onboarding.allSet' as any)}
+            </h1>
+            <p className="mb-10 text-sm leading-relaxed text-white/50">
+              {t('onboarding.allSetSub' as any)}
+            </p>
+
+            <button
+              type="button"
+              onClick={finishOnboarding}
+              className="w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
+            >
+              {t('onboarding.startTraining' as any)}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

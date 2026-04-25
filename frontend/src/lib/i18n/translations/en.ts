@@ -395,4 +395,29 @@ export const en = {
   'belt.purple': 'Purple',
   'belt.brown': 'Brown',
   'belt.black': 'Black',
+
+  // Onboarding
+  'onboarding.welcome': 'Welcome to MatNotes!',
+  'onboarding.welcomeSub': "Let's set up your profile. This information helps our AI coach give you personalized training advice.",
+  'onboarding.letsGo': "Let's Go",
+  'onboarding.skip': 'Skip',
+  'onboarding.next': 'Next',
+  'onboarding.nameTitle': 'What should we call you?',
+  'onboarding.namePlaceholder': 'Your name',
+  'onboarding.beltTitle': "What's your belt rank?",
+  'onboarding.beltSub': 'Select your current belt and stripes',
+  'onboarding.goalsTitle': 'How often do you train?',
+  'onboarding.goalsSub': 'sessions per week',
+  'onboarding.giTitle': 'What do you mainly train?',
+  'onboarding.giSub': 'Select your primary training style',
+  'onboarding.allSet': 'Your profile is ready!',
+  'onboarding.allSetSub': 'MatNotes will track your training and give you personalized AI coaching based on your data.',
+  'onboarding.startTraining': 'Start Training',
+
+  // App Tour
+  'tour.fab': 'Tap here to log a new training session',
+  'tour.home': 'Your training feed with all your sessions',
+  'tour.tools': 'Access AI Coach, weight tracker, competitions and more',
+  'tour.stats': 'View your training statistics and progress',
+  'tour.profile': 'Manage your profile and settings',
 }

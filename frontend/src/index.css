@@ -129,3 +129,30 @@
     @apply font-sans;
     }
 }
+
+/* Driver.js dark theme overrides */
+.driver-popover {
+  background: rgba(14, 18, 25, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: white !important;
+  border-radius: 14px !important;
+}
+.driver-popover-title {
+  color: white !important;
+}
+.driver-popover-description {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+.driver-popover-next-btn,
+.driver-popover-prev-btn {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: white !important;
+  border-radius: 8px !important;
+}
+.driver-popover-close-btn {
+  color: rgba(255, 255, 255, 0.3) !important;
+}
+.driver-overlay {
+  background: rgba(0, 0, 0, 0.7) !important;
+}

@@ -12,6 +12,7 @@ export interface Profile {
   ai_frequency: number
   theme: Theme
   language: string | null
+  onboarding_completed: boolean
   created_at: string
   updated_at: string
 }

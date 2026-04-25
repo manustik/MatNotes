@@ -395,4 +395,29 @@ export const es = {
   'belt.purple': 'Morado',
   'belt.brown': 'Marron',
   'belt.black': 'Negro',
+
+  // Onboarding
+  'onboarding.welcome': 'Bienvenido a MatNotes!',
+  'onboarding.welcomeSub': 'Configuremos tu perfil. Esta informacion ayuda a nuestro coach IA a darte consejos de entrenamiento personalizados.',
+  'onboarding.letsGo': 'Vamos',
+  'onboarding.skip': 'Omitir',
+  'onboarding.next': 'Siguiente',
+  'onboarding.nameTitle': 'Como te llamamos?',
+  'onboarding.namePlaceholder': 'Tu nombre',
+  'onboarding.beltTitle': 'Cual es tu cinturon?',
+  'onboarding.beltSub': 'Selecciona tu cinturon y grados actuales',
+  'onboarding.goalsTitle': 'Con que frecuencia entrenas?',
+  'onboarding.goalsSub': 'sesiones por semana',
+  'onboarding.giTitle': 'Que entrenas principalmente?',
+  'onboarding.giSub': 'Selecciona tu estilo de entrenamiento principal',
+  'onboarding.allSet': 'Tu perfil esta listo!',
+  'onboarding.allSetSub': 'MatNotes registrara tu entrenamiento y te dara coaching personalizado con IA basado en tus datos.',
+  'onboarding.startTraining': 'Comenzar a Entrenar',
+
+  // App Tour
+  'tour.fab': 'Toca aqui para registrar una nueva sesion de entrenamiento',
+  'tour.home': 'Tu feed de entrenamiento con todas tus sesiones',
+  'tour.tools': 'Accede al Coach IA, control de peso, competencias y mas',
+  'tour.stats': 'Ve tus estadisticas de entrenamiento y progreso',
+  'tour.profile': 'Administra tu perfil y configuracion',
 }
