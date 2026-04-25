@@ -46,7 +46,6 @@ function ProtectedRoute() {
   const [shouldTour, setShouldTour] = useState(false)
 
   useEffect(() => {
-    console.log('[onboarding] effect:', { user: !!user, loading, isAuthenticated })
     if (!user || loading) return
     supabase
       .from('profiles')
@@ -54,23 +53,20 @@ function ProtectedRoute() {
       .eq('id', user.id)
       .single()
       .then(({ data, error }) => {
-        console.log('[onboarding] query result:', { data, error: error?.message })
         if (error) {
           setOnboardingChecked(true)
           return
         }
         if (data && data.onboarding_completed === false) {
-          console.log('[onboarding] showing onboarding')
           setShowOnboarding(true)
         }
         setOnboardingChecked(true)
       })
   }, [user, loading])
 
-  // Trigger tour after onboarding completes (or always for testing)
-  // TODO: Remove `true ||` before merging
+  // Trigger tour after onboarding completes
   useEffect(() => {
-    if (!(true || shouldTour)) return
+    if (!shouldTour) return
     // Wait for AppShell to render with nav elements
     const timer = setTimeout(() => {
       startAppTour({
