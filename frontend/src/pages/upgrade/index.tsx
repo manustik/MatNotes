@@ -39,7 +39,7 @@ export default function UpgradePage() {
 
   const handleUpgrade = async () => {
     try {
-      const { url } = await apiFetch<{ url: string }>('/payments/checkout', {
+      const { url } = await apiFetch<{ url: string }>('/stripe/create-checkout', {
         method: 'POST',
       })
       if (url) window.location.href = url
@@ -50,7 +50,7 @@ export default function UpgradePage() {
 
   const handleManage = async () => {
     try {
-      const { url } = await apiFetch<{ url: string }>('/payments/portal', {
+      const { url } = await apiFetch<{ url: string }>('/stripe/create-portal', {
         method: 'POST',
       })
       if (url) window.location.href = url
