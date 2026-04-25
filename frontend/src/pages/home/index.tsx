@@ -102,7 +102,7 @@ export default function HomePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => navigate('/ai/insights')}
-        className="mb-3 flex w-full items-center gap-4 rounded-[14px] border border-[#A78BFA]/[0.1] bg-[#A78BFA]/[0.04] p-4 text-left backdrop-blur-xl transition-colors active:bg-[#A78BFA]/[0.07]"
+        className="mb-3 flex w-full items-center gap-4 rounded-[14px] border border-[#A78BFA]/[0.1] bg-[#A78BFA]/[0.04] p-4 text-left transition-colors active:bg-[#A78BFA]/[0.07]"
       >
         <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#A78BFA]/[0.08]">
           <Brain className="size-6 text-[#A78BFA]/60" />
@@ -120,7 +120,7 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="mb-3 overflow-hidden rounded-[14px] border border-[#A78BFA]/[0.08] bg-[#A78BFA]/[0.03] backdrop-blur-xl"
+          className="mb-3 overflow-hidden rounded-[14px] border border-[#A78BFA]/[0.08] bg-[#A78BFA]/[0.03]"
         >
           <button
             onClick={() => setSummaryExpanded(!summaryExpanded)}
@@ -219,7 +219,7 @@ export default function HomePage() {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4 backdrop-blur-xl"
+        className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4"
       >
         <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
           <TrendingUp className="size-6 text-white/60" />

@@ -80,7 +80,7 @@ export default function ToolsPage() {
             variants={itemVariants}
             onClick={() => navigate(tool.path)}
             whileTap={{ scale: 0.98 }}
-            className="flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left backdrop-blur-xl transition-colors active:bg-white/[0.06]"
+            className="flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left transition-colors active:bg-white/[0.06]"
           >
             <div
               className="flex size-12 shrink-0 items-center justify-center rounded-xl"

@@ -93,7 +93,7 @@ export default function RegisterPage() {
           className="mb-10 text-center"
         >
           <div className="mb-3 flex items-center justify-center">
-            <div className="flex size-11 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl">
+            <div className="flex size-11 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06]">
               <span className="text-lg font-bold text-white/90" style={{ fontFamily: "'Outfit Variable', sans-serif" }}>M</span>
             </div>
           </div>
@@ -238,7 +238,7 @@ export default function RegisterPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="mt-1 h-12 w-full rounded-xl border border-white/[0.12] bg-white/[0.10] text-[15px] font-semibold text-white backdrop-blur-xl transition-transform hover:bg-white/[0.15] active:scale-[0.98] disabled:opacity-50"
+                className="mt-1 h-12 w-full rounded-xl border border-white/[0.12] bg-white/[0.10] text-[15px] font-semibold text-white transition-transform hover:bg-white/[0.15] active:scale-[0.98] disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">

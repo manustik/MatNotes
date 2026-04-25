@@ -145,7 +145,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.08] text-sm font-semibold text-white backdrop-blur-xl transition-colors active:scale-[0.98] disabled:opacity-50"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.08] text-sm font-semibold text-white transition-colors active:scale-[0.98] disabled:opacity-50"
           >
             {loading ? (
               <>

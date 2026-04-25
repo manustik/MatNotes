@@ -314,7 +314,7 @@ export default function TimerPage() {
             <motion.button
               whileTap={{ scale: 0.92 }}
               onClick={startTimer}
-              className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_0_20px_rgba(255,255,255,0.06)] backdrop-blur-xl active:bg-white/[0.18]"
+              className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_0_20px_rgba(255,255,255,0.06)] active:bg-white/[0.18]"
             >
               <Play className="ml-1 size-7 text-white" />
             </motion.button>
@@ -322,7 +322,7 @@ export default function TimerPage() {
             <motion.button
               whileTap={{ scale: 0.92 }}
               onClick={resetTimer}
-              className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] backdrop-blur-xl active:bg-white/[0.18]"
+              className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] active:bg-white/[0.18]"
             >
               <RotateCcw className="size-6 text-white" />
             </motion.button>
@@ -338,7 +338,7 @@ export default function TimerPage() {
               <motion.button
                 whileTap={{ scale: 0.92 }}
                 onClick={togglePause}
-                className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_0_20px_rgba(255,255,255,0.06)] backdrop-blur-xl active:bg-white/[0.18]"
+                className="flex size-16 items-center justify-center rounded-full bg-white/[0.12] shadow-[0_0_20px_rgba(255,255,255,0.06)] active:bg-white/[0.18]"
               >
                 {isRunning ? (
                   <Pause className="size-7 text-white" />
@@ -362,7 +362,7 @@ export default function TimerPage() {
             className="space-y-3"
           >
             {/* Prep Time */}
-            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <span className="mb-3 block text-sm text-white/50">{t('timer.prepTime')}</span>
               <div className="flex items-center justify-center gap-5">
                 <button
@@ -385,7 +385,7 @@ export default function TimerPage() {
             </div>
 
             {/* Round Duration */}
-            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <span className="mb-3 block text-sm text-white/50">{t('timer.roundDuration')}</span>
               <div className="flex items-center justify-center gap-5">
                 <button
@@ -408,7 +408,7 @@ export default function TimerPage() {
             </div>
 
             {/* Rest Duration */}
-            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <span className="mb-3 block text-sm text-white/50">{t('timer.restDuration')}</span>
               <div className="flex items-center justify-center gap-5">
                 <button
@@ -431,7 +431,7 @@ export default function TimerPage() {
             </div>
 
             {/* Number of Rounds */}
-            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <span className="mb-3 block text-sm text-white/50">{t('timer.numberOfRounds')}</span>
               <div className="flex items-center justify-center gap-5">
                 <button

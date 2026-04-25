@@ -97,7 +97,7 @@ export default function CompetitionDetailPage() {
 
       {/* Info Card */}
       <motion.div
-        className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+        className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
       >
@@ -134,7 +134,7 @@ export default function CompetitionDetailPage() {
       {/* Record */}
       {matches.length > 0 && (
         <motion.div
-          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
@@ -170,7 +170,7 @@ export default function CompetitionDetailPage() {
               .map((match, i) => (
                 <motion.div
                   key={match.id}
-                  className={`rounded-[12px] border p-3 backdrop-blur-xl ${
+                  className={`rounded-[12px] border p-3 ${
                     isWin(match.result)
                       ? 'border-emerald-500/10 bg-emerald-500/[0.03]'
                       : isLoss(match.result)
@@ -232,14 +232,14 @@ export default function CompetitionDetailPage() {
       <AnimatePresence>
         {showDeleteConfirm && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowDeleteConfirm(false)}
           >
             <motion.div
-              className="mx-6 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0E1219] p-6 backdrop-blur-xl"
+              className="mx-6 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0E1219] p-6"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}

@@ -215,7 +215,7 @@ export default function NewCompetitionPage() {
             {matches.map((match, idx) => (
               <motion.div
                 key={idx}
-                className="rounded-[12px] border border-white/[0.06] bg-white/[0.03] p-3 backdrop-blur-xl"
+                className="rounded-[12px] border border-white/[0.06] bg-white/[0.03] p-3"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
               >
@@ -280,7 +280,7 @@ export default function NewCompetitionPage() {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.08] py-3.5 text-sm font-medium text-white backdrop-blur-xl transition-colors hover:bg-white/[0.12] disabled:opacity-50"
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.08] py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.12] disabled:opacity-50"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : t('competitions.saveCompetition')}
         </button>

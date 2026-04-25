@@ -398,7 +398,7 @@ export default function EditSessionPage() {
         {screen === 'categories' && (
           <button
             onClick={goToComplete}
-            className="rounded-full border border-white/[0.15] bg-white/[0.12] px-3 py-1 text-xs font-medium text-white backdrop-blur-xl active:bg-white/[0.18]"
+            className="rounded-full border border-white/[0.15] bg-white/[0.12] px-3 py-1 text-xs font-medium text-white active:bg-white/[0.18]"
           >
             {t('session.next')}
           </button>
@@ -449,7 +449,7 @@ export default function EditSessionPage() {
                       key={cat}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => goToCategory(cat)}
-                      className={`flex min-h-[120px] flex-col items-start justify-between rounded-[14px] border p-4 text-left backdrop-blur-xl transition-colors ${
+                      className={`flex min-h-[120px] flex-col items-start justify-between rounded-[14px] border p-4 text-left transition-colors ${
                         isSelected
                           ? 'border-white/[0.2] bg-white/[0.08]'
                           : 'border-white/[0.06] bg-white/[0.03] active:bg-white/[0.06]'
@@ -529,7 +529,7 @@ export default function EditSessionPage() {
                       key={t.id}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => toggleTechnique(t)}
-                      className={`relative flex h-[105px] flex-col items-center justify-center gap-2 rounded-[14px] border p-2 text-center backdrop-blur-xl transition-colors ${
+                      className={`relative flex h-[105px] flex-col items-center justify-center gap-2 rounded-[14px] border p-2 text-center transition-colors ${
                         isSelected
                           ? 'border-white/[0.2] bg-white/[0.08]'
                           : 'border-white/[0.06] bg-white/[0.03] active:bg-white/[0.06]'
@@ -568,7 +568,7 @@ export default function EditSessionPage() {
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   onClick={goBack}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.15] bg-white/[0.12] py-3.5 text-sm font-bold text-white backdrop-blur-xl active:bg-white/[0.18]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.15] bg-white/[0.12] py-3.5 text-sm font-bold text-white active:bg-white/[0.18]"
                 >
                   <Check className="size-4" />
                   {t('session.done')} · {form.selectedTechniques.size} {t('session.selected')}
@@ -597,7 +597,7 @@ export default function EditSessionPage() {
                       {t('session.techniques')}
                     </h3>
                   </div>
-                  <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-3 backdrop-blur-xl">
+                  <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-3">
                     <div className="flex flex-wrap gap-1.5">
                       {Array.from(form.selectedTechniques.values()).map((tech) => (
                         <span
@@ -642,7 +642,7 @@ export default function EditSessionPage() {
                     {form.sparringRounds.map((round, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 backdrop-blur-xl"
+                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-white">{round.partner_name}</p>
@@ -684,7 +684,7 @@ export default function EditSessionPage() {
                     {t('session.notes')}
                   </h3>
                 </div>
-                <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl">
+                <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03]">
                   <textarea
                     placeholder={t('session.notesPlaceholder')}
                     value={form.notes}
@@ -801,7 +801,7 @@ export default function EditSessionPage() {
                 whileTap={{ scale: 0.97 }}
                 onClick={handleSave}
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2.5 rounded-[14px] border border-white/[0.2] bg-white/[0.15] py-4.5 text-base font-bold text-white shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl transition-opacity disabled:opacity-50 active:bg-white/[0.2]"
+                className="flex w-full items-center justify-center gap-2.5 rounded-[14px] border border-white/[0.2] bg-white/[0.15] py-4.5 text-base font-bold text-white shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.12)] transition-opacity disabled:opacity-50 active:bg-white/[0.2]"
               >
                 {saving ? (
                   <>{t('session.saving')}</>

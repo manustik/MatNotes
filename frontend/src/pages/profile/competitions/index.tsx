@@ -40,7 +40,7 @@ export default function CompetitionsPage() {
         <button
           type="button"
           onClick={() => navigate('/profile/competitions/new')}
-          className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/70 backdrop-blur-xl transition-colors hover:bg-white/[0.08]"
+          className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/70 transition-colors hover:bg-white/[0.08]"
         >
           <Plus className="size-3.5" />
           {t('competitions.new')}
@@ -66,7 +66,7 @@ export default function CompetitionsPage() {
                 key={comp.id}
                 type="button"
                 onClick={() => navigate(`/profile/competitions/${comp.id}`)}
-                className="flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left backdrop-blur-xl transition-colors hover:bg-white/[0.05]"
+                className="flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left transition-colors hover:bg-white/[0.05]"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}

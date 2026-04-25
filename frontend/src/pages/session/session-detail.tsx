@@ -203,7 +203,7 @@ export default function SessionDetailPage() {
                 {t('session.notes')}
               </h3>
             </div>
-            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
                 {session.notes}
               </p>
@@ -225,7 +225,7 @@ export default function SessionDetailPage() {
               {session.sparring_rounds!.map((round) => (
                 <div
                   key={round.id}
-                  className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-4 py-3 backdrop-blur-xl"
+                  className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-4 py-3"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-white">{round.partner_name}</span>
@@ -288,7 +288,7 @@ export default function SessionDetailPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm"
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90"
           onClick={() => setViewingPhoto(null)}
         >
           <button
@@ -328,7 +328,7 @@ export default function SessionDetailPage() {
 
       {/* Delete confirmation dialog */}
       {showDeleteDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}

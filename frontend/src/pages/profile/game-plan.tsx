@@ -125,7 +125,7 @@ export default function GamePlanPage() {
       <motion.button
         whileTap={{ scale: 0.97 }}
         onClick={() => setShowNewPlan(true)}
-        className="mb-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] py-3 text-sm font-medium text-white/60 backdrop-blur-xl transition-colors active:bg-white/[0.08]"
+        className="mb-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] py-3 text-sm font-medium text-white/60 transition-colors active:bg-white/[0.08]"
       >
         <Plus className="size-4" />
         {t('gamePlan.addPosition')}
@@ -140,7 +140,7 @@ export default function GamePlanPage() {
             exit={{ opacity: 0, height: 0 }}
             className="mb-6 overflow-hidden"
           >
-            <div className="rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4 backdrop-blur-xl">
+            <div className="rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-sm font-medium text-white/70">{t('gamePlan.newGamePlan')}</span>
                 <button onClick={() => setShowNewPlan(false)} className="text-white/30">
@@ -165,7 +165,7 @@ export default function GamePlanPage() {
                 whileTap={{ scale: 0.97 }}
                 onClick={handleCreatePlan}
                 disabled={!newPlanName.trim()}
-                className="w-full rounded-xl border border-white/[0.15] bg-white/[0.1] py-2.5 text-sm font-semibold text-white backdrop-blur-xl transition-opacity disabled:opacity-30"
+                className="w-full rounded-xl border border-white/[0.15] bg-white/[0.1] py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-30"
               >
                 {t('gamePlan.create')}
               </motion.button>
@@ -183,7 +183,7 @@ export default function GamePlanPage() {
         </div>
       ) : plans.length === 0 ? (
         <motion.div
-          className="flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-6 py-12 backdrop-blur-xl"
+          className="flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-6 py-12"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -206,7 +206,7 @@ export default function GamePlanPage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.06 }}
-                className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl"
+                className="rounded-[14px] border border-white/[0.06] bg-white/[0.03]"
               >
                 {/* Plan header */}
                 <button
@@ -337,7 +337,7 @@ export default function GamePlanPage() {
       <AnimatePresence>
         {pickerPlanId && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

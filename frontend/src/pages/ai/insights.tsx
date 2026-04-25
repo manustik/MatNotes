@@ -102,7 +102,7 @@ export default function AiInsightsPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mb-4 rounded-[14px] border border-red-500/20 bg-red-500/[0.06] p-4 backdrop-blur-xl"
+            className="mb-4 rounded-[14px] border border-red-500/20 bg-red-500/[0.06] p-4"
           >
             <p className="mb-2 text-sm text-red-300">{error}</p>
             <button
@@ -149,7 +149,7 @@ export default function AiInsightsPage() {
           <button
             onClick={handleGenerate}
             disabled={isCoolingDown || loadingInsights}
-            className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white backdrop-blur-xl transition-all active:bg-white/[0.1] disabled:opacity-40 disabled:active:bg-white/[0.06]"
+            className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition-all active:bg-white/[0.1] disabled:opacity-40 disabled:active:bg-white/[0.06]"
           >
             <Sparkles className="size-4 text-[#A78BFA]/70" />
             {isCoolingDown ? t('ai.availableIn', { time: cooldownText }) : insights ? t('ai.reanalyzeTraining') : t('ai.analyzeTraining')}
@@ -182,7 +182,7 @@ export default function AiInsightsPage() {
           {/* Summary */}
           <motion.div
             variants={itemVariants}
-            className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+            className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
           >
             <div className="mb-2 flex items-center gap-2">
               <Brain className="size-4 text-[#A78BFA]/60" />
@@ -209,7 +209,7 @@ export default function AiInsightsPage() {
                     initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3 + i * 0.06 }}
-                    className="flex gap-3 rounded-[14px] border border-emerald-500/[0.12] bg-emerald-500/[0.04] p-3.5 backdrop-blur-xl"
+                    className="flex gap-3 rounded-[14px] border border-emerald-500/[0.12] bg-emerald-500/[0.04] p-3.5"
                   >
                     <CheckCircle className="mt-0.5 size-4 shrink-0 text-emerald-400/60" />
                     <p className="text-sm leading-relaxed text-white/60">{strength}</p>
@@ -235,7 +235,7 @@ export default function AiInsightsPage() {
                     initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4 + i * 0.06 }}
-                    className="flex gap-3 rounded-[14px] border border-amber-500/[0.12] bg-amber-500/[0.04] p-3.5 backdrop-blur-xl"
+                    className="flex gap-3 rounded-[14px] border border-amber-500/[0.12] bg-amber-500/[0.04] p-3.5"
                   >
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400/60" />
                     <p className="text-sm leading-relaxed text-white/60">{weakness}</p>
@@ -261,7 +261,7 @@ export default function AiInsightsPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 + i * 0.06 }}
-                    className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+                    className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
                   >
                     <div className="mb-1.5 flex items-center justify-between">
                       <p className="text-sm font-semibold text-white/80">{rec.title}</p>
@@ -287,7 +287,7 @@ export default function AiInsightsPage() {
                   {t('ai.techniqueSuggestions')}
                 </p>
               </div>
-              <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+              <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
                 <div className="space-y-3">
                   {insights.technique_suggestions.map((tech, i) => (
                     <div key={i} className={i > 0 ? 'border-t border-white/[0.04] pt-3' : ''}>
@@ -309,7 +309,7 @@ export default function AiInsightsPage() {
           {insights.weekly_focus && (
             <motion.div
               variants={itemVariants}
-              className="rounded-[14px] border border-[#A78BFA]/[0.12] bg-[#A78BFA]/[0.04] p-4 backdrop-blur-xl"
+              className="rounded-[14px] border border-[#A78BFA]/[0.12] bg-[#A78BFA]/[0.04] p-4"
             >
               <div className="mb-2 flex items-center gap-2">
                 <Target className="size-4 text-[#A78BFA]/60" />

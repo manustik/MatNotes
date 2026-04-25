@@ -250,7 +250,7 @@ export default function StatsPage() {
       {/* Training Summary */}
       {hasData && (
         <motion.div
-          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring' as const, stiffness: 300, damping: 24 }}
@@ -277,7 +277,7 @@ export default function StatsPage() {
       {/* Empty State */}
       {!hasData && (
         <motion.div
-          className="mb-6 flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-6 py-10 backdrop-blur-xl"
+          className="mb-6 flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-6 py-10"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -306,7 +306,7 @@ export default function StatsPage() {
             variants={cardVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-3 py-5 backdrop-blur-xl"
+            className="flex flex-col items-center rounded-[14px] border border-white/[0.06] bg-white/[0.03] px-3 py-5"
           >
             <div
               className="mb-3 flex size-9 items-center justify-center rounded-full"
@@ -340,7 +340,7 @@ export default function StatsPage() {
             {t('stats.trainingFrequency')}
           </p>
         </div>
-        <div className="relative rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+        <div className="relative rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
           {/* Month labels */}
           <div className="mb-1.5 flex pl-6">
             {heatmapData.map((_, wi) => {
@@ -444,7 +444,7 @@ export default function StatsPage() {
             {t('stats.techniqueDistribution')}
           </p>
         </div>
-        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
           {techniqueCounts.length === 0 ? (
             <div className="flex flex-col items-center py-6">
               <p className="mb-3 text-center text-xs text-white/30">
@@ -511,7 +511,7 @@ export default function StatsPage() {
             {t('stats.ratingTrend')}
           </p>
         </div>
-        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
           <p className="mb-3 text-[10px] text-white/25">{t('stats.lastSessions')}</p>
           {ratingTrend.length < 2 ? (
             <div className="flex flex-col items-center py-6">
@@ -593,7 +593,7 @@ export default function StatsPage() {
         <button
           type="button"
           onClick={() => navigate('/ai/insights')}
-          className="flex w-full items-center gap-3 rounded-[14px] border border-[#A78BFA]/[0.1] bg-[#A78BFA]/[0.04] p-4 text-left backdrop-blur-xl transition-colors active:bg-[#A78BFA]/[0.07]"
+          className="flex w-full items-center gap-3 rounded-[14px] border border-[#A78BFA]/[0.1] bg-[#A78BFA]/[0.04] p-4 text-left transition-colors active:bg-[#A78BFA]/[0.07]"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#A78BFA]/[0.08]">
             <Sparkles className="size-5 text-[#A78BFA]/60" />

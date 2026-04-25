@@ -135,7 +135,7 @@ export default function ProfilePage() {
     <div className="pt-2">
       {/* Saving indicator */}
       {saving && (
-        <div className="fixed right-4 top-4 z-50 flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-white/50 backdrop-blur-xl">
+        <div className="fixed right-4 top-4 z-50 flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-white/50">
           <Loader2 className="size-3 animate-spin" />
           {t('profile.saving')}
         </div>
@@ -145,7 +145,7 @@ export default function ProfilePage() {
       <h1 className="mb-6 font-heading text-lg font-semibold text-white">{t('profile.title')}</h1>
 
       {/* User Info Card */}
-      <div className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+      <div className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
         <button
           type="button"
           onClick={() => avatarInputRef.current?.click()}
@@ -190,7 +190,7 @@ export default function ProfilePage() {
         <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
           {t('profile.beltRank')}
         </p>
-        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
           <div className="flex justify-between">
             {BELT_COLORS.map(({ rank, color, labelKey }) => {
               const label = t(labelKey as any)
@@ -284,7 +284,7 @@ export default function ProfilePage() {
         </p>
         <div className="space-y-3">
           {/* Weekly Goal */}
-          <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+          <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
             <span className="mb-3 block text-sm text-white/70">{t('profile.weeklyGoal')}</span>
             <div className="flex items-center justify-center gap-4">
               <button
@@ -327,7 +327,7 @@ export default function ProfilePage() {
           {t('profile.appearance')}
         </p>
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+          <div className="flex items-center justify-between rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
             <span className="text-sm text-white/70">{t('profile.theme')}</span>
             <div className="flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1">
               <Moon className="size-3.5 text-white/50" />
@@ -336,7 +336,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Language */}
-          <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
+          <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Globe className="size-4 text-white/40" />
@@ -358,7 +358,7 @@ export default function ProfilePage() {
                   >
                     {isActive && (
                       <motion.div
-                        className="absolute inset-0 rounded-md border border-white/[0.08] bg-white/[0.08] backdrop-blur-sm"
+                        className="absolute inset-0 rounded-md border border-white/[0.08] bg-white/[0.08]"
                         layoutId="lang-active"
                         transition={{
                           type: 'spring',
@@ -399,14 +399,14 @@ export default function ProfilePage() {
       <AnimatePresence>
         {showLogoutConfirm && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowLogoutConfirm(false)}
           >
             <motion.div
-              className="mx-6 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0E1219] p-6 backdrop-blur-xl"
+              className="mx-6 w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0E1219] p-6"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}

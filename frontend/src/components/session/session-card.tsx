@@ -23,7 +23,7 @@ export function SessionCard({ session }: SessionCardProps) {
       onClick={() => navigate(`/session/${session.id}`)}
       whileTap={{ scale: 0.98 }}
       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-      className="cursor-pointer rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl transition-colors active:bg-white/[0.06]"
+      className="cursor-pointer rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 transition-colors active:bg-white/[0.06]"
     >
       {/* Top row */}
       <div className="mb-1 flex items-center justify-between">

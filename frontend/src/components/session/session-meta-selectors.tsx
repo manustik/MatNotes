@@ -56,7 +56,7 @@ export function SessionMetaSelectors({
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onGiTypeChange(active ? null : opt)}
-                className={`flex-1 rounded-full border py-2 text-xs font-semibold backdrop-blur-xl transition-colors ${
+                className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-white/[0.2] bg-white/[0.12] text-white'
                     : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 active:bg-white/[0.06]'
@@ -86,7 +86,7 @@ export function SessionMetaSelectors({
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onSessionTypeChange(active ? null : opt)}
-                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold backdrop-blur-xl transition-colors ${
+                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-white/[0.2] bg-white/[0.12] text-white'
                     : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 active:bg-white/[0.06]'
@@ -119,7 +119,7 @@ export function SessionMetaSelectors({
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onDurationChange(active ? null : mins)}
-                className={`flex-1 rounded-full border py-2 text-xs font-semibold backdrop-blur-xl transition-colors ${
+                className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-white/[0.2] bg-white/[0.12] text-white'
                     : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 active:bg-white/[0.06]'
@@ -146,7 +146,7 @@ export function SessionMetaSelectors({
                   onDurationChange(null)
                 }
               }}
-              className={`w-full rounded-full border py-2 text-center text-xs font-semibold backdrop-blur-xl transition-colors focus:outline-none ${
+              className={`w-full rounded-full border py-2 text-center text-xs font-semibold transition-colors focus:outline-none ${
                 isCustom
                   ? 'border-white/[0.2] bg-white/[0.12] text-white'
                   : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 placeholder:text-zinc-600'

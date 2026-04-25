@@ -72,7 +72,7 @@ export default function WeightPage() {
       {/* Current Weight */}
       {currentWeight && (
         <motion.div
-          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-5 backdrop-blur-xl"
+          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-5"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -101,7 +101,7 @@ export default function WeightPage() {
             key="btn"
             type="button"
             onClick={() => setShowForm(true)}
-            className="mb-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] py-3 text-sm font-medium text-white/70 backdrop-blur-xl transition-colors hover:bg-white/[0.06]"
+            className="mb-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] py-3 text-sm font-medium text-white/70 transition-colors hover:bg-white/[0.06]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -112,7 +112,7 @@ export default function WeightPage() {
         ) : (
           <motion.div
             key="form"
-            className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+            className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -169,7 +169,7 @@ export default function WeightPage() {
       {/* Chart */}
       {chartEntries.length >= 2 && (
         <motion.div
-          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+          className="mb-6 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -200,7 +200,7 @@ export default function WeightPage() {
           {entries.map((entry, i) => (
             <motion.div
               key={entry.id}
-              className="flex items-center justify-between rounded-[12px] border border-white/[0.06] bg-white/[0.03] px-4 py-3 backdrop-blur-xl"
+              className="flex items-center justify-between rounded-[12px] border border-white/[0.06] bg-white/[0.03] px-4 py-3"
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.03 }}

@@ -113,7 +113,7 @@ export default function CurriculumPage() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-6 flex items-center gap-3 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl"
+          className="mb-6 flex items-center gap-3 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4"
         >
           <div
             className="size-8 rounded-full"
@@ -143,7 +143,7 @@ export default function CurriculumPage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: beltIdx * 0.05 }}
-              className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl"
+              className="rounded-[14px] border border-white/[0.06] bg-white/[0.03]"
             >
               {/* Belt header */}
               <button
