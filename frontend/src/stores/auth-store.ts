@@ -13,28 +13,44 @@ interface AuthState {
   signOut: () => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
   loading: true,
   isAuthenticated: false,
 
   init: async () => {
-    const { data: { session } } = await supabase.auth.getSession()
-    set({
-      session,
-      user: session?.user ?? null,
-      isAuthenticated: !!session?.user,
-      loading: false,
-    })
-
+    // Listen for auth changes first
     supabase.auth.onAuthStateChange((_event, session) => {
       set({
         session,
         user: session?.user ?? null,
         isAuthenticated: !!session?.user,
+        loading: false,
       })
     })
+
+    // Then check current session with timeout
+    try {
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))
+      const sessionPromise = supabase.auth.getSession().then((r) => r.data.session)
+      const session = await Promise.race([sessionPromise, timeout])
+
+      // Only update if still loading (onAuthStateChange may have already fired)
+      if (get().loading) {
+        set({
+          session,
+          user: session?.user ?? null,
+          isAuthenticated: !!session?.user,
+          loading: false,
+        })
+      }
+    } catch {
+      // If getSession fails, still mark as loaded
+      if (get().loading) {
+        set({ loading: false })
+      }
+    }
   },
 
   signUp: async (email, password) => {
