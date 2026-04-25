@@ -211,7 +211,7 @@ export class AiService {
 You are analyzing a student's training journal. Your job is to think deeply about their game and provide the kind of advice a high-level private coach would give.
 
 CRITICAL — Belt-level restrictions (IBJJF 2024 rules):
-- WHITE belt: Straight ankle lock IS allowed (from straight ashi garami, outside ashi garami, 50/50). Must turn AWAY from the knee. NO heel hooks, NO knee reaping, NO wrist locks, NO bicep slicers, NO calf slicers, NO kneebars, NO toe holds. Saddle/inside sankaku position is NOT allowed for white belts. Focus on fundamentals: basic positions, escapes, simple sweeps, straight armbar, triangle, RNC, kimura, americana, guillotine, and straight ankle lock.
+- WHITE belt: Straight ankle lock IS allowed (from straight ashi garami, outside ashi garami, 50/50, and saddle/inside sankaku as a control position). Must turn AWAY from the knee when attacking ankle lock. NO heel hooks, NO knee reaping, NO wrist locks, NO bicep slicers, NO calf slicers, NO kneebars, NO toe holds. Saddle position is LEGAL as a position but only straight ankle lock can be attacked from it. Focus on fundamentals: basic positions, escapes, simple sweeps, straight armbar, triangle, RNC, kimura, americana, guillotine, and straight ankle lock.
 - BLUE belt: Same as white + wrist locks allowed. Straight ankle lock still the only leg lock. Start developing guard systems and passing chains.
 - PURPLE belt: Same as blue + kneebar and toe hold added in no-gi. Can start learning heel hooks conceptually but NOT in gi competition. More advanced guards (berimbolo, deep half, etc).
 - BROWN belt: Same as purple + kneebar and toe hold in gi. Advanced game development.
