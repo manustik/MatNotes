@@ -9,6 +9,8 @@ import { AppShell } from '@/components/layout/app-shell'
 // Lazy load all pages
 const LoginPage = lazy(() => import('@/pages/auth/login'))
 const RegisterPage = lazy(() => import('@/pages/auth/register'))
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/forgot-password'))
+const ResetPasswordPage = lazy(() => import('@/pages/auth/reset-password'))
 const HomePage = lazy(() => import('@/pages/home'))
 const NewSessionPage = lazy(() => import('@/pages/session/new-session'))
 const SessionDetailPage = lazy(() => import('@/pages/session/session-detail'))
@@ -98,6 +100,8 @@ export default function App() {
           <Route element={<PublicRoute />}>
             <Route path="/auth/login" element={<LoginPage />} />
             <Route path="/auth/register" element={<RegisterPage />} />
+            <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           </Route>
 
           <Route element={<ProtectedRoute />}>

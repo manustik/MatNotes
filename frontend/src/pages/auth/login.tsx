@@ -170,6 +170,13 @@ export default function LoginPage() {
           </Button>
         </motion.form>
 
+        {/* Forgot password */}
+        <div className="mt-4 text-center">
+          <Link to="/auth/forgot-password" className="text-xs text-white/30 hover:text-white/50">
+            {t('auth.forgotPassword')}
+          </Link>
+        </div>
+
         {/* Divider */}
         <div className="my-10 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/[0.10]" />
