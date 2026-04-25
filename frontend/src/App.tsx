@@ -20,7 +20,6 @@ import CompetitionDetailPage from '@/pages/profile/competitions/competition-deta
 import GamePlanPage from '@/pages/profile/game-plan'
 import CurriculumPage from '@/pages/profile/curriculum'
 import AiInsightsPage from '@/pages/ai/insights'
-import WeeklySummaryPage from '@/pages/ai/weekly-summary'
 import ToolsPage from '@/pages/tools'
 import TimerPage from '@/pages/tools/timer'
 
@@ -110,7 +109,6 @@ export default function App() {
             <Route path="/profile/game-plan" element={<GamePlanPage />} />
             <Route path="/profile/curriculum" element={<CurriculumPage />} />
             <Route path="/ai/insights" element={<AiInsightsPage />} />
-            <Route path="/ai/weekly-summary" element={<WeeklySummaryPage />} />
           </Route>
         </Route>
 

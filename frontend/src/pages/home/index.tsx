@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, BookOpen, TrendingUp, Brain, Sparkles, Calendar } from 'lucide-react'
+import { BookOpen, TrendingUp, Brain, Sparkles, ChevronDown, Trophy, Target, MessageCircle } from 'lucide-react'
 import { useSessionStore } from '@/stores/session-store'
 import { useAiStore } from '@/stores/ai-store'
 import { useTranslation } from '@/lib/i18n'
@@ -33,7 +33,6 @@ function SkeletonCard({ delay = 0 }: { delay?: number }) {
       <div className="mb-3 flex gap-1.5">
         <div className="h-5 w-16 rounded-full bg-white/[0.06]" />
         <div className="h-5 w-20 rounded-full bg-white/[0.06]" />
-        <div className="h-5 w-14 rounded-full bg-white/[0.06]" />
       </div>
       <div className="space-y-1.5">
         <div className="h-3.5 w-full rounded bg-white/[0.06]" />
@@ -50,7 +49,6 @@ function InfiniteScrollTrigger({ onTrigger, loading }: { onTrigger: () => void; 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !loading && !triggered.current) {
@@ -60,12 +58,10 @@ function InfiniteScrollTrigger({ onTrigger, loading }: { onTrigger: () => void; 
       },
       { rootMargin: '200px' }
     )
-
     observer.observe(el)
     return () => observer.disconnect()
   }, [onTrigger, loading])
 
-  // Reset trigger when loading finishes
   useEffect(() => {
     if (!loading) triggered.current = false
   }, [loading])
@@ -84,6 +80,7 @@ export default function HomePage() {
   const { sessions, loading, loadInitial, hasMore, loadMore } = useSessionStore()
   const { weeklySummary, loadLatestSummary } = useAiStore()
   const { t } = useTranslation()
+  const [summaryExpanded, setSummaryExpanded] = useState(false)
 
   useEffect(() => {
     loadInitial()
@@ -117,31 +114,108 @@ export default function HomePage() {
         <Sparkles className="size-4 text-[#A78BFA]/40" />
       </motion.button>
 
-      {/* Weekly AI Summary preview */}
+      {/* Weekly AI Summary — inline expandable */}
       {weeklySummary && (
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          onClick={() => navigate('/ai/weekly-summary')}
-          className="mb-3 flex w-full items-center gap-4 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-3.5 text-left backdrop-blur-xl transition-colors active:bg-white/[0.06]"
+          className="mb-3 overflow-hidden rounded-[14px] border border-[#A78BFA]/[0.08] bg-[#A78BFA]/[0.03] backdrop-blur-xl"
         >
-          <Calendar className="size-4 shrink-0 text-[#A78BFA]/50" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-white/60">
-              {weeklySummary.period} — {weeklySummary.sessions_count} sessions
-            </p>
-            {weeklySummary.highlights.length > 0 && (
-              <p className="mt-0.5 truncate text-[11px] text-white/30">
-                {weeklySummary.highlights[0]}
+          <button
+            onClick={() => setSummaryExpanded(!summaryExpanded)}
+            className="flex w-full items-center gap-3 p-4 text-left active:bg-white/[0.02]"
+          >
+            <Sparkles className="size-4 shrink-0 text-[#A78BFA]/50" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white/70">
+                {t('home.weeklySummary')}
               </p>
+              <p className="mt-0.5 truncate text-[11px] text-white/30">
+                {weeklySummary.period} · {weeklySummary.sessions_count} {t('home.sessions')}
+              </p>
+            </div>
+            <motion.div
+              animate={{ rotate: summaryExpanded ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown className="size-4 text-white/20" />
+            </motion.div>
+          </button>
+
+          <AnimatePresence>
+            {summaryExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-3 border-t border-white/[0.04] px-4 pb-4 pt-3">
+                  {/* Highlights */}
+                  {weeklySummary.highlights.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/20">
+                        Highlights
+                      </p>
+                      <div className="space-y-1">
+                        {weeklySummary.highlights.map((h, i) => (
+                          <p key={i} className="flex items-start gap-2 text-xs text-white/50">
+                            <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[#A78BFA]/40" />
+                            {h}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sparring Record */}
+                  {(weeklySummary.sparring_record.wins > 0 || weeklySummary.sparring_record.losses > 0) && (
+                    <div className="flex items-center gap-4">
+                      <Trophy className="size-3.5 text-white/20" />
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="font-semibold text-emerald-400/70">{weeklySummary.sparring_record.wins}W</span>
+                        <span className="text-white/15">·</span>
+                        <span className="font-semibold text-red-400/70">{weeklySummary.sparring_record.losses}L</span>
+                        <span className="text-white/15">·</span>
+                        <span className="font-semibold text-white/30">{weeklySummary.sparring_record.draws}D</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Next Week Plan */}
+                  {weeklySummary.next_week_plan && (
+                    <div>
+                      <div className="mb-1 flex items-center gap-1.5">
+                        <Target className="size-3 text-white/20" />
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-white/20">
+                          {t('ai.nextWeekPlan')}
+                        </p>
+                      </div>
+                      <p className="text-xs leading-relaxed text-white/40">
+                        {weeklySummary.next_week_plan}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Coach Message */}
+                  {weeklySummary.coach_message && (
+                    <div className="flex items-start gap-2 rounded-lg bg-white/[0.02] p-3">
+                      <MessageCircle className="mt-0.5 size-3 shrink-0 text-[#A78BFA]/40" />
+                      <p className="text-xs italic leading-relaxed text-white/35">
+                        "{weeklySummary.coach_message}"
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
             )}
-          </div>
-          <span className="text-[10px] text-white/25">{t('common.view')}</span>
-        </motion.button>
+          </AnimatePresence>
+        </motion.div>
       )}
 
-      {/* Weekly summary */}
+      {/* Weekly stats */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -163,49 +237,51 @@ export default function HomePage() {
         </div>
       </motion.div>
 
-      {/* Loading state — 3 skeletons with stagger */}
-      {loading && sessions.length === 0 && (
-        <div className="space-y-3">
-          <SkeletonCard delay={0} />
-          <SkeletonCard delay={120} />
-          <SkeletonCard delay={240} />
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && sessions.length === 0 && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center py-20 text-center"
-        >
-          <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-white/[0.03] ring-1 ring-white/[0.06]">
-            <BookOpen className="size-9 text-zinc-600" />
-          </div>
-          <h2 className="mb-1.5 text-lg font-semibold text-white">{t('home.noSessions')}</h2>
-          <p className="mb-8 max-w-[240px] text-sm leading-relaxed text-zinc-500">
-            {t('home.noSessionsSub')}
-          </p>
-          <button
-            onClick={() => navigate('/session/new')}
-            className="flex items-center gap-1.5 rounded-full border border-white/[0.15] bg-white/[0.12] px-6 py-2.5 text-sm font-medium text-white backdrop-blur-xl transition-colors active:bg-white/[0.18]"
-          >
-            <Plus className="size-4" />
-            {t('home.logSession')}
-          </button>
-        </motion.div>
-      )}
-
-      {/* Session list */}
-      <AnimatePresence mode="popLayout">
-        {sessions.length > 0 && (
+      {/* Feed */}
+      <AnimatePresence mode="wait">
+        {loading && sessions.length === 0 ? (
           <motion.div
+            key="skeleton"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="space-y-3"
+          >
+            <SkeletonCard delay={0} />
+            <SkeletonCard delay={120} />
+            <SkeletonCard delay={240} />
+          </motion.div>
+        ) : sessions.length === 0 ? (
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex flex-col items-center py-16 text-center"
+          >
+            <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-white/[0.04] ring-1 ring-white/[0.08]">
+              <BookOpen className="size-9 text-white/25" />
+            </div>
+            <h2 className="mb-1.5 text-lg font-semibold text-white">
+              {t('home.noSessions')}
+            </h2>
+            <p className="mb-8 max-w-[260px] text-sm leading-relaxed text-zinc-500">
+              {t('home.noSessionsSub')}
+            </p>
+            <button
+              onClick={() => navigate('/session/new')}
+              className="rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3 text-sm font-medium text-white active:bg-white/[0.1]"
+            >
+              {t('home.logSession')}
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="feed"
             variants={containerVariants}
             initial="hidden"
             animate="show"
             className="space-y-3"
           >
-            {/* Section label */}
             <p className="text-[10px] font-medium uppercase tracking-widest text-white/25">
               {t('home.recentSessions')}
             </p>
@@ -216,7 +292,6 @@ export default function HomePage() {
               </motion.div>
             ))}
 
-            {/* Infinite scroll sentinel */}
             {hasMore && (
               <InfiniteScrollTrigger onTrigger={loadMore} loading={loading} />
             )}

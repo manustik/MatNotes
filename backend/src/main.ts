@@ -8,8 +8,9 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
 
+  const allowedOrigins = configService.get<string>('CORS_ORIGINS', 'http://localhost:5173');
   app.enableCors({
-    origin: 'http://localhost:5173',
+    origin: allowedOrigins.split(',').map((o) => o.trim()),
     credentials: true,
   });
 

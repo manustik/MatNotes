@@ -18,11 +18,6 @@ const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
   { rank: 'black', color: '#212121', labelKey: 'belt.black' },
 ]
 
-const AI_FREQUENCY_OPTIONS = [
-  { value: 7, labelKey: 'profile.aiWeekly', sublabelKey: 'profile.aiDays' },
-  { value: 14, labelKey: 'profile.aiBiweekly', sublabelKey: 'profile.aiDays' },
-  { value: 30, labelKey: 'profile.aiMonthly', sublabelKey: 'profile.aiDays' },
-]
 
 
 export default function ProfilePage() {
@@ -323,45 +318,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* AI Summary Frequency */}
-          <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 backdrop-blur-xl">
-            <span className="mb-3 block text-sm text-white/70">
-              {t('profile.aiFrequency')}
-            </span>
-            <div className="flex rounded-lg bg-white/[0.03] p-1">
-              {AI_FREQUENCY_OPTIONS.map(({ value, labelKey, sublabelKey }) => {
-                const label = t(labelKey as any)
-                const sublabel = t(sublabelKey as any, { count: value })
-                const isActive = (profile?.ai_frequency ?? 7) === value
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => saveProfile({ ai_frequency: value })}
-                    className="relative flex-1 rounded-md px-3 py-2 text-xs font-medium transition-colors"
-                  >
-                    {isActive && (
-                      <motion.div
-                        className="absolute inset-0 rounded-md border border-white/[0.08] bg-white/[0.08] backdrop-blur-sm"
-                        layoutId="ai-freq-active"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 400,
-                          damping: 30,
-                        }}
-                      />
-                    )}
-                    <span
-                      className={`relative z-10 flex flex-col items-center gap-0.5 ${isActive ? 'text-white' : 'text-white/40'}`}
-                    >
-                      <span>{label}</span>
-                      <span className="text-[9px] opacity-60">({sublabel})</span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
         </div>
       </section>
 
