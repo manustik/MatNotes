@@ -20,13 +20,14 @@ export function AppShell() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_80%_100%_at_50%_-20%,rgba(255,255,255,0.04),transparent)]" />
 
       <header className="relative flex items-center justify-between px-5 py-3.5">
-        <Link to="/home">
-          <h1
-            className="text-xl font-bold tracking-tight text-white transition-opacity hover:opacity-80"
+        <Link to="/home" className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
+          <img src="/icon.png" alt="MatNotes" className="size-8 rounded-lg" />
+          <span
+            className="text-lg font-bold tracking-tight text-white"
             style={{ fontFamily: "'Outfit Variable', sans-serif" }}
           >
             MatNotes
-          </h1>
+          </span>
         </Link>
         <Link to="/profile">
           <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-white/[0.08] text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.12]">
