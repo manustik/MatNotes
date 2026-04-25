@@ -183,6 +183,57 @@ export class AiService {
     return { language, json: context };
   }
 
+  /**
+   * Checks subscription tier and AI usage limits.
+   * FREE tier: max 1 AI insight per month.
+   * PRO tier: unlimited.
+   * Resets counter if ai_uses_reset_at is older than 30 days.
+   */
+  private async checkAndIncrementAiUsage(userId: string): Promise<void> {
+    const client = this.supabaseService.getClient();
+
+    const { data: profile } = await client
+      .from('profiles')
+      .select('subscription_tier, ai_uses_this_month, ai_uses_reset_at')
+      .eq('id', userId)
+      .single();
+
+    const tier = profile?.subscription_tier || 'free';
+    let usesThisMonth = profile?.ai_uses_this_month || 0;
+    const resetAt = profile?.ai_uses_reset_at
+      ? new Date(profile.ai_uses_reset_at)
+      : null;
+
+    // Reset counter if older than 30 days
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    if (!resetAt || resetAt < thirtyDaysAgo) {
+      usesThisMonth = 0;
+      await client
+        .from('profiles')
+        .update({
+          ai_uses_this_month: 0,
+          ai_uses_reset_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+    }
+
+    // Check limit for free tier
+    if (tier === 'free' && usesThisMonth >= 1) {
+      throw new HttpException(
+        'Upgrade to Pro for unlimited AI insights',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    // Increment usage
+    await client
+      .from('profiles')
+      .update({ ai_uses_this_month: usesThisMonth + 1 })
+      .eq('id', userId);
+  }
+
   async generateInsights(userId: string): Promise<AiInsightResponse> {
     // Check cache — if last session hasn't changed, return cached
     const cached = this.insightCache.get(userId);
@@ -202,6 +253,9 @@ export class AiService {
       this.logger.log(`Returning cached insights for user ${userId}`);
       return cached.data;
     }
+
+    // Check subscription limits before making the AI call
+    await this.checkAndIncrementAiUsage(userId);
 
     const { json, language } = await this.gatherUserContext(userId);
     const langLabel = language === 'es' ? 'Spanish' : 'English';

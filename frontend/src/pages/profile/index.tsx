@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Minus, Plus, Loader2, Moon, Globe, Camera } from 'lucide-react'
+import { LogOut, Minus, Plus, Loader2, Moon, Globe, Camera, Crown } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth-store'
 import { useProfileStore } from '@/stores/profile-store'
 import { useTranslation } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
+import { useSubscriptionStore } from '@/stores/subscription-store'
+import { apiFetch } from '@/lib/api'
 import type { BeltRank, Profile } from '@/lib/types'
 
 const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
@@ -28,10 +30,15 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const { isPro, loadSubscription } = useSubscriptionStore()
   const { avatarUrl, setAvatarUrl } = useProfileStore()
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    loadSubscription()
+  }, [loadSubscription])
 
   useEffect(() => {
     if (!user) return
@@ -376,6 +383,50 @@ export default function ProfilePage() {
                 )
               })}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Subscription */}
+      <section className="mb-6">
+        <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+          Subscription
+        </p>
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Crown className="size-5 text-[#A78BFA]/60" />
+              <div>
+                <p className="text-sm font-medium text-white">
+                  {isPro ? t('upgrade.pro' as any) : t('upgrade.free' as any)}
+                </p>
+                <p className="text-xs text-white/30">
+                  {t('upgrade.currentPlan' as any)}
+                </p>
+              </div>
+            </div>
+            {isPro ? (
+              <button
+                onClick={async () => {
+                  try {
+                    const { url } = await apiFetch<{ url: string }>('/payments/portal', { method: 'POST' })
+                    if (url) window.location.href = url
+                  } catch (err) {
+                    console.error('Failed to open portal:', err)
+                  }
+                }}
+                className="rounded-xl border border-white/[0.1] bg-white/[0.06] px-4 py-2 text-xs font-medium text-white/70 transition-colors active:bg-white/[0.1]"
+              >
+                {t('upgrade.manageBtn' as any)}
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate('/upgrade')}
+                className="rounded-xl border border-white/[0.15] bg-white/[0.12] px-4 py-2 text-xs font-medium text-white transition-colors active:bg-white/[0.18]"
+              >
+                {t('upgrade.upgradeBtn' as any)}
+              </button>
+            )}
           </div>
         </div>
       </section>

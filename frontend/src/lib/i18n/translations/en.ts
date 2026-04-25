@@ -447,5 +447,18 @@ export const en = {
   'tour.aiCoach': 'Tap here to get personalized training insights from your AI coach. It analyzes all your sessions and gives you specific advice.',
   'tour.weeklyStatsTitle': 'Weekly Summary',
   'tour.weeklyStats': 'Your weekly training overview at a glance — sessions count and average rating.',
+
+  // Upgrade / Subscription
+  'upgrade.title': 'MatNotes Pro',
+  'upgrade.free': 'Free',
+  'upgrade.pro': 'Pro',
+  'upgrade.currentPlan': 'Current plan',
+  'upgrade.upgradeBtn': 'Upgrade to Pro',
+  'upgrade.manageBtn': 'Manage Subscription',
+  'upgrade.perMonth': '/month',
+  'upgrade.unlimited': 'Unlimited',
+  'upgrade.freeAiLimit': '1 analysis/month',
+  'upgrade.aiLimitReached': "You've used your free AI analysis this month",
+  'upgrade.upgradeForMore': 'Upgrade to Pro for unlimited AI insights',
 }
 // NOTE: these were appended - move inside the object if needed

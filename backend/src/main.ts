@@ -1,9 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+import express from 'express';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
+
+  // Raw body parsing for Stripe webhooks — must be BEFORE global JSON parsing
+  app.use(
+    '/api/v1/stripe/webhook',
+    express.raw({ type: 'application/json' }),
+  );
   const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1');

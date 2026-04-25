@@ -5,6 +5,7 @@ import { BookOpen, TrendingUp, Brain, Sparkles, ChevronDown, Trophy, Target, Mes
 import { useSessionStore } from '@/stores/session-store'
 import { useAiStore } from '@/stores/ai-store'
 import { useAuthStore } from '@/stores/auth-store'
+import { useSubscriptionStore } from '@/stores/subscription-store'
 import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import { SessionCard } from '@/components/session/session-card'
@@ -82,6 +83,7 @@ export default function HomePage() {
   const { sessions, loading, loadInitial, hasMore, loadMore } = useSessionStore()
   const { weeklySummary, loadLatestSummary } = useAiStore()
   const user = useAuthStore((s) => s.user)
+  const { isPro, loadSubscription } = useSubscriptionStore()
   const { t } = useTranslation()
   const [summaryExpanded, setSummaryExpanded] = useState(false)
   const [weeklyGoal, setWeeklyGoal] = useState(3)
@@ -89,7 +91,8 @@ export default function HomePage() {
   useEffect(() => {
     loadInitial()
     loadLatestSummary()
-  }, [loadInitial, loadLatestSummary])
+    loadSubscription()
+  }, [loadInitial, loadLatestSummary, loadSubscription])
 
   useEffect(() => {
     if (!user) return
@@ -119,7 +122,18 @@ export default function HomePage() {
           <Brain className="size-6 text-[#A78BFA]/60" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-semibold text-white">{t('home.aiCoach')}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-white">{t('home.aiCoach')}</p>
+            {isPro ? (
+              <span className="rounded-full bg-[#A78BFA]/[0.1] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                Pro
+              </span>
+            ) : (
+              <span className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/30">
+                {t('upgrade.freeAiLimit' as any)}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-white/40">{t('home.aiCoachSub')}</p>
         </div>
         <Sparkles className="size-4 text-[#A78BFA]/40" />
