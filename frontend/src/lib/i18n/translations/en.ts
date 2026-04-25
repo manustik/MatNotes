@@ -440,4 +440,9 @@ export const en = {
   'tour.statsTitle': 'Stats',
   'tour.profile': 'Manage your profile and settings',
   'tour.profileTitle': 'Profile',
+  'tour.aiCoachTitle': 'AI Coach',
+  'tour.aiCoach': 'Tap here to get personalized training insights from your AI coach. It analyzes all your sessions and gives you specific advice.',
+  'tour.weeklyStatsTitle': 'Weekly Summary',
+  'tour.weeklyStats': 'Your weekly training overview at a glance — sessions count and average rating.',
 }
+// NOTE: these were appended - move inside the object if needed

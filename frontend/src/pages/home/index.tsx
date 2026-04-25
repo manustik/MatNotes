@@ -99,6 +99,7 @@ export default function HomePage() {
     <div className="pt-2">
       {/* AI Coach card */}
       <motion.button
+        data-tour="ai-coach-card"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => navigate('/ai/insights')}
@@ -217,6 +218,7 @@ export default function HomePage() {
 
       {/* Weekly stats */}
       <motion.div
+        data-tour="weekly-stats"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-6 flex items-center gap-4 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-4"

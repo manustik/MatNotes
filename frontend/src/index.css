@@ -132,10 +132,10 @@
 
 /* App Tour highlight */
 [data-tour-highlight="true"] {
-  position: relative;
-  z-index: 10000 !important;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 0 20px rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  transition: box-shadow 0.3s;
   position: relative !important;
+  z-index: 10000 !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4), 0 0 24px rgba(255, 255, 255, 0.15) !important;
+  border-radius: 20px !important;
+  transition: all 0.3s ease !important;
 }

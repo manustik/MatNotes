@@ -440,4 +440,8 @@ export const es = {
   'tour.statsTitle': 'Estadisticas',
   'tour.profile': 'Administra tu perfil y configuracion',
   'tour.profileTitle': 'Perfil',
+  'tour.aiCoachTitle': 'Coach IA',
+  'tour.aiCoach': 'Pulsa aqui para obtener insights personalizados de tu coach IA. Analiza todas tus sesiones y te da consejos especificos.',
+  'tour.weeklyStatsTitle': 'Resumen Semanal',
+  'tour.weeklyStats': 'Tu resumen semanal de entrenamiento — numero de sesiones y calificacion promedio.',
 }
