@@ -8,67 +8,72 @@ export function startAppTour(translations: {
   stats: string
   profile: string
 }) {
-  // Wait a bit for elements to render
   setTimeout(() => {
     const tourDriver = driver({
       showProgress: true,
       animate: true,
-      overlayOpacity: 0.75,
-      stagePadding: 12,
-      stageRadius: 16,
+      stagePadding: 8,
+      stageRadius: 20,
       allowClose: true,
       popoverClass: 'matnotes-tour-popover',
       nextBtnText: 'Next →',
       prevBtnText: '← Back',
       doneBtnText: '✓ Done',
+      onHighlightStarted: (_el, step) => {
+        // Force scroll to bottom so nav is visible
+        if (step.element) {
+          const el = document.querySelector(step.element as string)
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }
+        }
+      },
       steps: [
         {
           element: '[data-tour="nav-home"]',
           popover: {
-            title: 'Home',
+            title: '🏠 Home',
             description: translations.home,
-            side: 'top',
-            align: 'center',
+            side: 'top' as const,
+            align: 'center' as const,
           },
         },
         {
           element: '[data-tour="nav-tools"]',
           popover: {
-            title: 'Tools',
+            title: '🧰 Tools',
             description: translations.tools,
-            side: 'top',
-            align: 'center',
+            side: 'top' as const,
+            align: 'center' as const,
           },
         },
         {
           element: '[data-tour="nav-stats"]',
           popover: {
-            title: 'Stats',
+            title: '📊 Stats',
             description: translations.stats,
-            side: 'top',
-            align: 'center',
+            side: 'top' as const,
+            align: 'center' as const,
           },
         },
         {
           element: '[data-tour="nav-profile"]',
           popover: {
-            title: 'Profile',
+            title: '👤 Profile',
             description: translations.profile,
-            side: 'top',
-            align: 'center',
+            side: 'top' as const,
+            align: 'center' as const,
           },
         },
         {
           popover: {
-            title: 'MatNotes',
+            title: '➕ New Session',
             description: translations.fab,
-            side: 'bottom',
-            align: 'center',
           },
         },
       ],
     })
 
     tourDriver.drive()
-  }, 300)
+  }, 800)
 }

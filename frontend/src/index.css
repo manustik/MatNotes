@@ -158,6 +158,13 @@
   color: rgba(255, 255, 255, 0.3) !important;
 }
 .driver-active-element {
-  z-index: 10000 !important;
+  z-index: 100000 !important;
+  position: relative !important;
+}
+.driver-overlay {
+  z-index: 99998 !important;
+}
+.driver-popover {
+  z-index: 100001 !important;
   position: relative !important;
 }
