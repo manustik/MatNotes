@@ -424,6 +424,10 @@ export const en = {
   'onboarding.allSet': 'Your profile is ready!',
   'onboarding.allSetSub': 'MatNotes will track your training and give you personalized AI coaching based on your data.',
   'onboarding.startTraining': 'Start Training',
+  'onboarding.showMore': 'Show more',
+  'onboarding.showLess': 'Show less',
+  'onboarding.favoritePasses': 'Favorite passes',
+  'onboarding.favoriteSweeps': 'Favorite sweeps',
 
   // App Tour
   'tour.fab': 'Tap here to log a new training session',

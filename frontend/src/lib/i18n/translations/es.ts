@@ -424,6 +424,10 @@ export const es = {
   'onboarding.allSet': 'Tu perfil esta listo!',
   'onboarding.allSetSub': 'MatNotes registrara tu entrenamiento y te dara coaching personalizado con IA basado en tus datos.',
   'onboarding.startTraining': 'Comenzar a Entrenar',
+  'onboarding.showMore': 'Ver mas',
+  'onboarding.showLess': 'Ver menos',
+  'onboarding.favoritePasses': 'Pasadas favoritas',
+  'onboarding.favoriteSweeps': 'Raspados favoritos',
 
   // App Tour
   'tour.fab': 'Toca aqui para registrar una nueva sesion de entrenamiento',

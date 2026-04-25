@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Minus, Plus, Check, Sparkles } from 'lucide-react'
+import { Minus, Plus, Check, Sparkles, ChevronDown, ChevronUp } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth-store'
+import { useTechniqueStore } from '@/stores/technique-store'
 import { useTranslation } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
-import type { BeltRank, GiType } from '@/lib/types'
+import type { BeltRank, GiType, TechniqueCategory } from '@/lib/types'
 
 const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
   { rank: 'white', color: '#F5F5F5', labelKey: 'belt.white' },
@@ -15,28 +16,19 @@ const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
   { rank: 'black', color: '#212121', labelKey: 'belt.black' },
 ]
 
-const GI_OPTIONS: { value: GiType; label: string }[] = [
-  { value: 'gi', label: 'Gi' },
-  { value: 'nogi', label: 'No-Gi' },
-  { value: 'both', label: 'Both' },
+const GI_OPTIONS: { value: GiType; labelKey: string }[] = [
+  { value: 'gi', labelKey: 'giType.gi' },
+  { value: 'nogi', labelKey: 'giType.nogi' },
+  { value: 'both', labelKey: 'giType.both' },
 ]
 
-const GUARD_OPTIONS = [
-  'Closed Guard',
-  'Half Guard',
-  'Butterfly',
-  'De La Riva',
-  'Spider',
-  'Open Guard',
-]
+const INITIAL_VISIBLE = 6
 
-const SUBMISSION_OPTIONS = [
-  'Armbar',
-  'Triangle',
-  'Kimura',
-  'Guillotine',
-  'RNC',
-  'Omoplata',
+const GAME_SECTIONS: { category: TechniqueCategory; titleKey: string }[] = [
+  { category: 'guard', titleKey: 'onboarding.favoriteGuard' },
+  { category: 'submissions', titleKey: 'onboarding.goToSubmission' },
+  { category: 'passes', titleKey: 'onboarding.favoritePasses' },
+  { category: 'sweeps', titleKey: 'onboarding.favoriteSweeps' },
 ]
 
 interface OnboardingPageProps {
@@ -46,6 +38,7 @@ interface OnboardingPageProps {
 export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const { user } = useAuthStore()
   const { t, language, setLanguage } = useTranslation()
+  const { techniques, loadTechniques, byCategory } = useTechniqueStore()
 
   const [step, setStep] = useState(0)
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(language)
@@ -55,13 +48,26 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const [weightKg, setWeightKg] = useState('')
   const [weeklyGoal, setWeeklyGoal] = useState(3)
   const [giPreference, setGiPreference] = useState<GiType | null>(null)
-  const [favoriteGuards, setFavoriteGuards] = useState<string[]>([])
-  const [goToSubmissions, setGoToSubmissions] = useState<string[]>([])
+  const [selectedTechniqueIds, setSelectedTechniqueIds] = useState<string[]>([])
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({})
 
   const totalSteps = 9
 
-  const toggleInList = (list: string[], item: string, setter: (v: string[]) => void) => {
-    setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item])
+  // Load techniques when step 7 is reached
+  useEffect(() => {
+    if (step === 7) {
+      loadTechniques()
+    }
+  }, [step, loadTechniques])
+
+  const toggleTechniqueId = (id: string) => {
+    setSelectedTechniqueIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    )
+  }
+
+  const toggleSection = (category: string) => {
+    setExpandedSections((prev) => ({ ...prev, [category]: !prev[category] }))
   }
 
   const saveAndNext = async () => {
@@ -88,7 +94,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
     } else if (step === 7) {
       localStorage.setItem(
         'matnotes_game_preferences',
-        JSON.stringify({ favoriteGuards, goToSubmissions })
+        JSON.stringify(selectedTechniqueIds)
       )
     }
 
@@ -503,7 +509,8 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             </p>
 
             <div className="mb-8 flex w-full gap-3">
-              {GI_OPTIONS.map(({ value, label }) => {
+              {GI_OPTIONS.map(({ value, labelKey }) => {
+                const label = t(labelKey as any)
                 const isSelected = giPreference === value
                 return (
                   <button
@@ -560,60 +567,63 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
             >
               {t('onboarding.gameTitle' as any)}
             </h1>
-            <p className="mb-8 text-sm text-white/40">
+            <p className="mb-6 text-sm text-white/40">
               {t('onboarding.gameSub' as any)}
             </p>
 
-            {/* Favorite guard */}
-            <div className="mb-6 w-full text-left">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
-                {t('onboarding.favoriteGuard' as any)}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {GUARD_OPTIONS.map((guard) => {
-                  const isSelected = favoriteGuards.includes(guard)
-                  return (
-                    <button
-                      key={guard}
-                      type="button"
-                      onClick={() => toggleInList(favoriteGuards, guard, setFavoriteGuards)}
-                      className="rounded-full border px-4 py-2 text-xs font-medium text-white transition-colors"
-                      style={{
-                        borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
-                        backgroundColor: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
-                      }}
-                    >
-                      {guard}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            <div className="mb-6 max-h-[50vh] w-full overflow-y-auto">
+              {GAME_SECTIONS.map(({ category, titleKey }) => {
+                const items = byCategory(category)
+                const isExpanded = expandedSections[category] ?? false
+                const visibleItems = isExpanded ? items : items.slice(0, INITIAL_VISIBLE)
+                const hasMore = items.length > INITIAL_VISIBLE
 
-            {/* Go-to submission */}
-            <div className="mb-8 w-full text-left">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
-                {t('onboarding.goToSubmission' as any)}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SUBMISSION_OPTIONS.map((sub) => {
-                  const isSelected = goToSubmissions.includes(sub)
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => toggleInList(goToSubmissions, sub, setGoToSubmissions)}
-                      className="rounded-full border px-4 py-2 text-xs font-medium text-white transition-colors"
-                      style={{
-                        borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
-                        backgroundColor: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
-                      }}
-                    >
-                      {sub}
-                    </button>
-                  )
-                })}
-              </div>
+                return (
+                  <div key={category} className="mb-5 w-full text-left">
+                    <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+                      {t(titleKey as any)}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {visibleItems.map((tech) => {
+                        const isSelected = selectedTechniqueIds.includes(tech.id)
+                        return (
+                          <button
+                            key={tech.id}
+                            type="button"
+                            onClick={() => toggleTechniqueId(tech.id)}
+                            className="rounded-full border px-4 py-2 text-xs font-medium text-white transition-colors"
+                            style={{
+                              borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
+                              backgroundColor: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
+                            }}
+                          >
+                            {tech.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {hasMore && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection(category)}
+                        className="mt-2 flex items-center gap-1 text-[11px] font-medium text-white/40 transition-colors active:text-white/60"
+                      >
+                        {isExpanded ? (
+                          <>
+                            <ChevronUp className="size-3.5" />
+                            {t('onboarding.showLess' as any)}
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="size-3.5" />
+                            {t('onboarding.showMore' as any)}
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
 
             <button
