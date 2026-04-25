@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useTechniqueStore } from '@/stores/technique-store'
 import { useTranslation } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
-import type { BeltRank, GiType, TechniqueCategory } from '@/lib/types'
+import type { BeltRank, TechniqueCategory } from '@/lib/types'
 
 const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
   { rank: 'white', color: '#F5F5F5', labelKey: 'belt.white' },
@@ -16,11 +16,6 @@ const BELT_COLORS: { rank: BeltRank; color: string; labelKey: string }[] = [
   { rank: 'black', color: '#212121', labelKey: 'belt.black' },
 ]
 
-const GI_OPTIONS: { value: GiType; labelKey: string }[] = [
-  { value: 'gi', labelKey: 'giType.gi' },
-  { value: 'nogi', labelKey: 'giType.nogi' },
-  { value: 'both', labelKey: 'giType.both' },
-]
 
 const INITIAL_VISIBLE = 6
 
@@ -47,15 +42,14 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const [beltDegrees, setBeltDegrees] = useState(0)
   const [weightKg, setWeightKg] = useState('')
   const [weeklyGoal, setWeeklyGoal] = useState(3)
-  const [giPreference, setGiPreference] = useState<GiType | null>(null)
   const [selectedTechniqueIds, setSelectedTechniqueIds] = useState<string[]>([])
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({})
 
-  const totalSteps = 9
+  const totalSteps = 8
 
-  // Load techniques when step 7 is reached
+  // Load techniques when step 6 is reached
   useEffect(() => {
-    if (step === 7) {
+    if (step === 6) {
       loadTechniques()
     }
   }, [step, loadTechniques])
@@ -97,7 +91,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
       } else if (step === 5) {
         // Weekly goal
         await supabase.from('profiles').update({ weekly_goal: weeklyGoal }).eq('id', user.id)
-      } else if (step === 7 && selectedTechniqueIds.length > 0) {
+      } else if (step === 6 && selectedTechniqueIds.length > 0) {
         // Game plan — create "Mi Juego" with selected techniques
         const { data: plan } = await supabase
           .from('game_plans')
@@ -144,7 +138,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
     onComplete()
   }
 
-  const skipToEnd = () => setStep(8)
+  const skipToEnd = () => setStep(7)
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[#080B12] px-6">
@@ -517,71 +511,8 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 6: Gi / No-Gi */}
+        {/* Step 6: Your Game */}
         {step === 6 && (
-          <motion.div
-            key="gi"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="flex w-full max-w-sm flex-col items-center text-center"
-          >
-            <h1
-              className="mb-2 text-2xl font-bold text-white"
-              style={{ fontFamily: "'Outfit Variable', sans-serif" }}
-            >
-              {t('onboarding.giTitle' as any)}
-            </h1>
-            <p className="mb-8 text-sm text-white/40">
-              {t('onboarding.giSub' as any)}
-            </p>
-
-            <div className="mb-8 flex w-full gap-3">
-              {GI_OPTIONS.map(({ value, labelKey }) => {
-                const label = t(labelKey as any)
-                const isSelected = giPreference === value
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setGiPreference(value)}
-                    className="flex flex-1 flex-col items-center gap-2 rounded-[14px] border py-6 transition-colors"
-                    style={{
-                      borderColor: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
-                      backgroundColor: isSelected ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
-                    }}
-                  >
-                    <span className="text-lg font-semibold text-white">{label}</span>
-                    <div
-                      className={`flex size-5 items-center justify-center rounded-full ${isSelected ? 'bg-white/20' : 'bg-white/[0.04]'}`}
-                    >
-                      {isSelected && <Check className="size-3 text-white" />}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setStep(7)}
-              className="mb-4 w-full rounded-[14px] border border-white/[0.12] bg-white/[0.10] py-3.5 text-sm font-semibold text-white transition-colors active:bg-white/[0.15]"
-            >
-              {t('onboarding.next' as any)}
-            </button>
-            <button
-              type="button"
-              onClick={skipStep}
-              className="text-xs text-white/30 transition-colors active:text-white/50"
-            >
-              {t('onboarding.skip' as any)}
-            </button>
-          </motion.div>
-        )}
-
-        {/* Step 7: Your Game */}
-        {step === 7 && (
           <motion.div
             key="game"
             initial={{ opacity: 0 }}
@@ -672,8 +603,8 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
           </motion.div>
         )}
 
-        {/* Step 8: All Set */}
-        {step === 8 && (
+        {/* Step 7: All Set */}
+        {step === 7 && (
           <motion.div
             key="done"
             initial={{ opacity: 0 }}
