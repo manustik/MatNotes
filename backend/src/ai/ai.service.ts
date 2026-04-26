@@ -563,13 +563,16 @@ Return ONLY valid JSON:
     const neglected = ['guard','passes','sweeps','takedowns','submissions','escapes','positions','transitions']
       .filter(c => !recentCats.has(c));
 
-    // Compact but valuable prompt
-    const prompt = `You are a BJJ coach. ${profile?.belt_rank || 'white'} belt student. Last 5 sessions: ${topTechs.slice(0,8).join(', ')}. Neglected areas: ${neglected.join(', ') || 'none'}. Respond in ${langLabel}. Suggest ONE technique for today. Include: why it connects to their game, and a specific 5-minute drill. JSON: {"suggestion":"2-3 sentences: why this technique + specific drill to practice","category":"guard","technique":"Technique Name"}`;
+    // Compact but valuable prompt — strict JSON output
+    const prompt = `BJJ coach. ${profile?.belt_rank || 'white'} belt. Recent: ${topTechs.slice(0,8).join(', ')}. Neglected: ${neglected.join(', ') || 'none'}. ${langLabel}. Respond with ONLY valid JSON, no text before or after: {"suggestion":"2-3 sentences: why this technique fits their game + a specific 5-min drill","category":"one of: guard/passes/sweeps/takedowns/submissions/escapes/positions/transitions","technique":"Technique Name"}`;
 
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          { role: 'system', content: 'You respond ONLY with valid JSON. No greetings, no explanations, just the JSON object.' },
+          { role: 'user', content: prompt },
+        ],
         temperature: 0.8,
         max_tokens: 250,
       });
