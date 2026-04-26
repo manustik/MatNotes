@@ -30,6 +30,8 @@ const AiInsightsPage = lazy(() => import('@/pages/ai/insights'))
 const UpgradePage = lazy(() => import('@/pages/upgrade'))
 const ToolsPage = lazy(() => import('@/pages/tools'))
 const TimerPage = lazy(() => import('@/pages/tools/timer'))
+const TermsPage = lazy(() => import('@/pages/legal/terms'))
+const PrivacyPage = lazy(() => import('@/pages/legal/privacy'))
 
 function LoadingFallback() {
   return (
@@ -168,6 +170,9 @@ export default function App() {
             <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           </Route>
+
+          <Route path="/legal/terms" element={<TermsPage />} />
+          <Route path="/legal/privacy" element={<PrivacyPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>

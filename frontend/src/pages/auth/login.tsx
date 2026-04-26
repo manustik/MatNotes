@@ -181,6 +181,13 @@ export default function LoginPage() {
             {t('auth.createOne')}
           </Link>
         </motion.p>
+
+        {/* Legal links */}
+        <p className="mt-8 text-center text-[11px] text-white/20">
+          <Link to="/legal/terms" className="hover:text-white/40">{t('legal.terms')}</Link>
+          {' · '}
+          <Link to="/legal/privacy" className="hover:text-white/40">{t('legal.privacy')}</Link>
+        </p>
       </motion.div>
     </div>
   )

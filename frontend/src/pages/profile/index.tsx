@@ -437,6 +437,27 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      {/* Legal */}
+      <section className="mb-6">
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/legal/terms')}
+            className="text-xs text-white/30 transition-colors hover:text-white/50"
+          >
+            {t('legal.terms' as any)}
+          </button>
+          <span className="text-xs text-white/15">·</span>
+          <button
+            type="button"
+            onClick={() => navigate('/legal/privacy')}
+            className="text-xs text-white/30 transition-colors hover:text-white/50"
+          >
+            {t('legal.privacy' as any)}
+          </button>
+        </div>
+      </section>
+
       {/* Logout */}
       <section className="mb-8">
         <button

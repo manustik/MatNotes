@@ -225,6 +225,14 @@ export default function RegisterPage() {
                 </motion.p>
               )}
 
+              {/* Legal agreement */}
+              <p className="text-center text-[11px] leading-relaxed text-white/30">
+                {t('legal.agreeTo')}{' '}
+                <Link to="/legal/terms" className="text-white/50 underline hover:text-white/70">{t('legal.terms')}</Link>
+                {' '}{t('legal.and')}{' '}
+                <Link to="/legal/privacy" className="text-white/50 underline hover:text-white/70">{t('legal.privacy')}</Link>
+              </p>
+
               <Button
                 type="submit"
                 disabled={loading}

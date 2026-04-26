@@ -482,6 +482,12 @@ export const en = {
   'trial.endsIn': 'Your trial ends in {count} days',
   'trial.keepPro': 'Subscribe to keep Pro',
 
+  // Legal
+  'legal.terms': 'Terms of Service',
+  'legal.privacy': 'Privacy Policy',
+  'legal.agreeTo': 'By creating an account you agree to our',
+  'legal.and': 'and',
+
   // AI extras
   'ai.dailySuggestion': 'Train Today',
   'ai.dailySuggestionLocked': 'Upgrade to Pro for daily training suggestions',
