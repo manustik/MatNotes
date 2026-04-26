@@ -50,6 +50,8 @@ export const es = {
   'auth.signInFailed': 'Error al iniciar sesion',
   'auth.registrationFailed': 'Error al registrarse',
   'auth.passwordMinError': 'La contrasena debe tener al menos 6 caracteres',
+  'auth.continueWithGoogle': 'Continuar con Google',
+  'auth.or': 'o',
 
   // Home
   'home.thisWeek': 'Esta Semana',

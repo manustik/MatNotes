@@ -50,6 +50,8 @@ export const en = {
   'auth.signInFailed': 'Sign in failed',
   'auth.registrationFailed': 'Registration failed',
   'auth.passwordMinError': 'Password must be at least 6 characters',
+  'auth.continueWithGoogle': 'Continue with Google',
+  'auth.or': 'or',
 
   // Home
   'home.thisWeek': 'This Week',
