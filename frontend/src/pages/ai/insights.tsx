@@ -106,14 +106,14 @@ export default function AiInsightsPage() {
 
       {/* Error state */}
       <AnimatePresence>
-        {error && (
+        {error && !nothingNew && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             className="mb-4 rounded-[14px] border border-red-500/20 bg-red-500/[0.06] p-4"
           >
-            <p className="mb-2 text-sm text-red-300">{error}</p>
+            <p className="mb-2 text-sm text-red-300">{t('ai.errorGeneric')}</p>
             <button
               onClick={() => {
                 clearError()

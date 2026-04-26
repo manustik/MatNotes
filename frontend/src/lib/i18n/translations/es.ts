@@ -213,6 +213,7 @@ export const es = {
   'ai.overallAssessment': 'Evaluacion General',
   'ai.coachSays': 'El Coach Dice',
   'ai.availableIn': 'Disponible en {time}',
+  'ai.errorGeneric': 'Algo salio mal. Intentalo de nuevo.',
   'ai.tryAgain': 'Intentar de nuevo',
   'ai.yourCoach': 'Tu coach de entrenamiento IA',
   'ai.yourCoachSub': 'Obtiene insights personalizados, identifica patrones y descubre areas de mejora basado en tus datos de entrenamiento.',

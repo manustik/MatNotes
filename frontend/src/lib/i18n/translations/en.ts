@@ -213,6 +213,7 @@ export const en = {
   'ai.overallAssessment': 'Overall Assessment',
   'ai.coachSays': 'Coach Says',
   'ai.availableIn': 'Available in {time}',
+  'ai.errorGeneric': 'Something went wrong. Please try again.',
   'ai.tryAgain': 'Try again',
   'ai.yourCoach': 'Your AI training coach',
   'ai.yourCoachSub': 'Get personalized insights, identify patterns, and discover areas to improve based on your training data.',
