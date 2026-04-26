@@ -175,6 +175,38 @@ export class StripeService {
         break;
       }
 
+      case 'charge.refunded': {
+        const customerId = obj.customer as string;
+        if (customerId) {
+          // Cancel the subscription in Stripe
+          try {
+            const subscriptions = await this.stripe.subscriptions.list({ customer: customerId, status: 'active' });
+            for (const sub of subscriptions.data) {
+              await this.stripe.subscriptions.cancel(sub.id);
+              this.logger.log(`Cancelled subscription ${sub.id} due to refund`);
+            }
+          } catch (e) {
+            this.logger.warn(`Could not cancel subscriptions for ${customerId}: ${e}`);
+          }
+
+          const { error } = await client
+            .from('profiles')
+            .update({
+              subscription_tier: 'free',
+              stripe_subscription_id: null,
+              subscription_expires_at: null,
+            })
+            .eq('stripe_customer_id', customerId);
+
+          if (error) {
+            this.logger.error(`Failed to downgrade on refund: ${error.message}`);
+          } else {
+            this.logger.log(`User with customer ${customerId} downgraded to free (refund)`);
+          }
+        }
+        break;
+      }
+
       default:
         this.logger.debug(`Unhandled event type: ${event.type}`);
     }
