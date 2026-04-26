@@ -163,14 +163,8 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        {/* Divider */}
-        <div className="my-10 flex items-center gap-3">
-          <div className="h-px flex-1 bg-white/[0.10]" />
-          <span className="text-xs text-white/25">{t('auth.or')}</span>
-          <div className="h-px flex-1 bg-white/[0.10]" />
-        </div>
-
         {/* Google login */}
+        <div className="mt-4">
         <button
           type="button"
           onClick={() => signInWithGoogle()}
@@ -184,12 +178,6 @@ export default function LoginPage() {
           </svg>
           {t('auth.continueWithGoogle')}
         </button>
-
-        {/* Second divider */}
-        <div className="my-10 flex items-center gap-3">
-          <div className="h-px flex-1 bg-white/[0.10]" />
-          <span className="text-xs text-white/25">{t('auth.or')}</span>
-          <div className="h-px flex-1 bg-white/[0.10]" />
         </div>
 
         {/* Register link */}
