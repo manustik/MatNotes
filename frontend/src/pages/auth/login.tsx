@@ -164,7 +164,7 @@ export default function LoginPage() {
         </div>
 
         {/* Google login */}
-        <div className="mt-4">
+        <div className="mt-8">
         <button
           type="button"
           onClick={() => signInWithGoogle()}
