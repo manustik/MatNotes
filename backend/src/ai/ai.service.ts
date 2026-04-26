@@ -570,7 +570,7 @@ Return ONLY valid JSON:
       const response = await this.openai.chat.completions.create({
         model: this.model,
         messages: [
-          { role: 'system', content: 'You respond ONLY with valid JSON. No greetings, no explanations, just the JSON object.' },
+          { role: 'system', content: `You respond ONLY with valid JSON in ${langLabel}. No greetings, no explanations, just the JSON object. All text values must be in ${langLabel}.` },
           { role: 'user', content: prompt },
         ],
         temperature: 0.8,
