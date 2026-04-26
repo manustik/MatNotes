@@ -47,7 +47,7 @@ export default function TermsPage() {
 
           <Section title="2. Description of Service">
             <p>
-              MatNotes is a Brazilian Jiu-Jitsu (BJJ) training journal application that allows users to log training sessions, track techniques, record sparring rounds, monitor weight, manage competition records, and receive AI-powered coaching insights. The Service is available as a web application at matnotes.manustik.com.
+              MatNotes is a Brazilian Jiu-Jitsu (BJJ) training journal application that allows users to log training sessions, track techniques, record sparring rounds, monitor weight, manage competition records, and receive AI-powered coaching insights. The Service is available as a web application at mymatnotes.com.
             </p>
           </Section>
 
@@ -155,7 +155,7 @@ export default function TermsPage() {
             <p>
               Alex Rivera<br />
               Email: support@mymatnotes.com<br />
-              Website: matnotes.manustik.com
+              Website: mymatnotes.com
             </p>
           </Section>
         </div>

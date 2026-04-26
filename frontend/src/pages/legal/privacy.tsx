@@ -46,7 +46,7 @@ export default function PrivacyPage() {
             <p>
               Alex Rivera<br />
               Email: support@mymatnotes.com<br />
-              Website: matnotes.manustik.com
+              Website: mymatnotes.com
             </p>
             <p>
               For any questions or requests regarding your personal data, you may contact the data controller directly at the email address above.
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
             <p>
               Alex Rivera<br />
               Email: support@mymatnotes.com<br />
-              Website: matnotes.manustik.com
+              Website: mymatnotes.com
             </p>
           </Section>
         </div>
