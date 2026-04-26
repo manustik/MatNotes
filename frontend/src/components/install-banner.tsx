@@ -124,19 +124,13 @@ export function InstallBanner() {
             >
               <img src="/icon.png" alt="" className="mx-auto mb-4 size-16 rounded-2xl" />
               <h3 className="mb-4 text-center text-lg font-semibold text-white">{t('install.iosTitle')}</h3>
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-white">1</span>
-                  <p className="text-sm text-white/60">{t('install.iosStep1')}</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-white">2</span>
-                  <p className="text-sm text-white/60">{t('install.iosStep2')}</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-white">3</span>
-                  <p className="text-sm text-white/60">{t('install.iosStep3')}</p>
-                </div>
+              <div className="space-y-3">
+                {(['install.iosStep1', 'install.iosStep2', 'install.iosStep3', 'install.iosStep4'] as const).map((key, i) => (
+                  <div key={key} className="flex items-start gap-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-white">{i + 1}</span>
+                    <p className="text-sm leading-relaxed text-white/60">{t(key as any)}</p>
+                  </div>
+                ))}
               </div>
               <button
                 onClick={() => setShowIOSGuide(false)}
