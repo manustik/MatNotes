@@ -492,6 +492,10 @@ export const en = {
   'legal.and': 'and',
 
   // AI extras
+  'ai.nothingNew': 'Nothing new to analyze',
+  'ai.nothingNewSub': 'Log more training sessions or update your profile to get new insights',
+  'ai.history': 'Previous Analyses',
+  'ai.generatedOn': 'Generated on',
   'ai.dailySuggestion': 'Train Today',
   'ai.dailySuggestionLocked': 'Upgrade to Pro for daily training suggestions',
   'ai.postSessionTip': 'Coach Tip',

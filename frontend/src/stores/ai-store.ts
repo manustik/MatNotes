@@ -23,9 +23,15 @@ export interface WeeklySummary {
   coach_message: string
 }
 
+export interface InsightsHistoryItem {
+  created_at: string
+  content: AiInsight & { type: string }
+}
+
 interface AiState {
   insights: AiInsight | null
   weeklySummary: WeeklySummary | null
+  insightsHistory: InsightsHistoryItem[]
   loadingInsights: boolean
   loadingSummary: boolean
   error: string | null
@@ -34,12 +40,14 @@ interface AiState {
   generateInsights: () => Promise<void>
   generateWeeklySummary: () => Promise<void>
   loadLatestSummary: () => Promise<void>
+  loadInsightsHistory: () => Promise<void>
   clearError: () => void
 }
 
 export const useAiStore = create<AiState>((set) => ({
   insights: null,
   weeklySummary: null,
+  insightsHistory: [],
   loadingInsights: false,
   loadingSummary: false,
   error: null,
@@ -79,6 +87,15 @@ export const useAiStore = create<AiState>((set) => ({
       set({ weeklySummary: null })
     } finally {
       set({ loadingSummary: false })
+    }
+  },
+
+  loadInsightsHistory: async () => {
+    try {
+      const data = await apiFetch<InsightsHistoryItem[]>('/ai/insights/history')
+      set({ insightsHistory: data || [] })
+    } catch {
+      // Silently fail — history is not critical
     }
   },
 

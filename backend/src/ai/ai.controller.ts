@@ -20,6 +20,13 @@ export class AiController {
     return this.aiService.generateInsights(user.id);
   }
 
+  @Get('insights/history')
+  async getInsightsHistory(
+    @User() user: { id: string },
+  ): Promise<{ created_at: string; content: any }[]> {
+    return this.aiService.getInsightsHistory(user.id);
+  }
+
   @Get('weekly-summary')
   async getWeeklySummary(
     @User() user: { id: string },

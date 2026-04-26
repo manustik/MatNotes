@@ -257,6 +257,24 @@ export class AiService {
       .eq('id', userId);
   }
 
+  async getInsightsHistory(userId: string): Promise<{ created_at: string; content: any }[]> {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('ai_summaries')
+      .select('created_at, content')
+      .eq('user_id', userId)
+      .filter('content->>type', 'eq', 'insights')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    if (error) {
+      this.logger.error(`Failed to load insights history: ${error.message}`);
+      return [];
+    }
+
+    return data || [];
+  }
+
   async generateInsights(userId: string): Promise<AiInsightResponse> {
     // Check cache — if last session hasn't changed, return cached
     const cached = this.insightCache.get(userId);
@@ -275,6 +293,44 @@ export class AiService {
     if (cached && cached.lastSessionDate === latestDate && (Date.now() - cached.timestamp) < 3600000) {
       this.logger.log(`Returning cached insights for user ${userId}`);
       return cached.data;
+    }
+
+    // Change detection: check if anything has changed since last insight
+    const { data: lastInsight } = await client
+      .from('ai_summaries')
+      .select('created_at')
+      .eq('user_id', userId)
+      .filter('content->>type', 'eq', 'insights')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (lastInsight) {
+      const lastInsightDate = lastInsight.created_at;
+
+      const [sessionsAfter, profileRes] = await Promise.all([
+        client
+          .from('sessions')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId)
+          .gt('created_at', lastInsightDate),
+        client
+          .from('profiles')
+          .select('updated_at')
+          .eq('id', userId)
+          .gt('updated_at', lastInsightDate)
+          .single(),
+      ]);
+
+      const newSessionsCount = sessionsAfter.count || 0;
+      const profileUpdated = !!profileRes.data;
+
+      if (newSessionsCount === 0 && !profileUpdated) {
+        throw new HttpException(
+          'No new training data to analyze. Log more sessions and try again.',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
     }
 
     // Check subscription limits before making the AI call
@@ -340,6 +396,18 @@ Return ONLY valid JSON:
         lastSessionDate: latestDate,
         timestamp: Date.now(),
       });
+
+      // Save to DB for history
+      const { error: insertError } = await client.from('ai_summaries').insert({
+        user_id: userId,
+        period_start: new Date().toISOString(),
+        period_end: new Date().toISOString(),
+        content: { type: 'insights', ...parsed },
+      });
+
+      if (insertError) {
+        this.logger.error(`Failed to save insights to DB: ${insertError.message}`);
+      }
 
       return parsed;
     } catch (error) {

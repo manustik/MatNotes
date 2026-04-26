@@ -492,6 +492,10 @@ export const es = {
   'legal.and': 'y',
 
   // AI extras
+  'ai.nothingNew': 'Nada nuevo que analizar',
+  'ai.nothingNewSub': 'Registra mas sesiones o actualiza tu perfil para obtener nuevos insights',
+  'ai.history': 'Analisis Anteriores',
+  'ai.generatedOn': 'Generado el',
   'ai.dailySuggestion': 'Entrena Hoy',
   'ai.dailySuggestionLocked': 'Mejora a Pro para sugerencias diarias',
   'ai.postSessionTip': 'Consejo del Coach',

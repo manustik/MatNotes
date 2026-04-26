@@ -12,6 +12,9 @@ import {
   TrendingUp,
   RefreshCw,
   Loader2,
+  Info,
+  ChevronDown,
+  History,
 } from 'lucide-react'
 import { useAiStore } from '@/stores/ai-store'
 import { useSubscriptionStore } from '@/stores/subscription-store'
@@ -40,15 +43,18 @@ const priorityOrder = { high: 0, medium: 1, low: 2 }
 export default function AiInsightsPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const { insights, loadingInsights, error, lastInsightsGenerated, generateInsights, clearError } =
+  const { insights, loadingInsights, error, lastInsightsGenerated, generateInsights, clearError, insightsHistory, loadInsightsHistory } =
     useAiStore()
   const { tier, aiUsesThisMonth, loadSubscription } = useSubscriptionStore()
 
   const aiLimitReached = tier === 'free' && aiUsesThisMonth >= 1
+  const [nothingNew, setNothingNew] = useState(false)
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null)
 
   useEffect(() => {
     loadSubscription()
-  }, [loadSubscription])
+    loadInsightsHistory()
+  }, [loadSubscription, loadInsightsHistory])
 
   const [cooldownRemaining, setCooldownRemaining] = useState(0)
 
@@ -72,10 +78,21 @@ export default function AiInsightsPage() {
     ? `${Math.floor(cooldownRemaining / 60000)}:${String(Math.floor((cooldownRemaining % 60000) / 1000)).padStart(2, '0')}`
     : ''
 
-  const handleGenerate = useCallback(() => {
+  const handleGenerate = useCallback(async () => {
     if (isCoolingDown || loadingInsights) return
-    generateInsights()
-  }, [isCoolingDown, loadingInsights, generateInsights])
+    setNothingNew(false)
+    await generateInsights()
+    loadInsightsHistory()
+  }, [isCoolingDown, loadingInsights, generateInsights, loadInsightsHistory])
+
+  // Detect "nothing new" error from backend
+  useEffect(() => {
+    if (error && error.toLowerCase().includes('no new training data')) {
+      setNothingNew(true)
+    } else {
+      setNothingNew(false)
+    }
+  }, [error])
 
   const sortedRecommendations = insights?.recommendations
     ? [...insights.recommendations].sort(
@@ -123,6 +140,26 @@ export default function AiInsightsPage() {
               <RefreshCw className="size-3" />
               {t('ai.tryAgain')}
             </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Nothing new to analyze */}
+      <AnimatePresence>
+        {nothingNew && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="mb-4 rounded-[14px] border border-[#A78BFA]/[0.15] bg-[#A78BFA]/[0.04] p-4"
+          >
+            <div className="flex gap-3">
+              <Info className="mt-0.5 size-5 shrink-0 text-[#A78BFA]/60" />
+              <div>
+                <p className="mb-1 text-sm font-medium text-white/70">{t('ai.nothingNew')}</p>
+                <p className="text-xs leading-relaxed text-white/40">{t('ai.nothingNewSub')}</p>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -367,6 +404,114 @@ export default function AiInsightsPage() {
               </p>
             </motion.div>
           )}
+        </motion.div>
+      )}
+
+      {/* History section */}
+      {insightsHistory.length > 0 && !loadingInsights && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="mt-8"
+        >
+          <div className="mb-3 flex items-center gap-2 px-1">
+            <History className="size-3.5 text-white/30" />
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+              {t('ai.history')}
+            </p>
+          </div>
+          <div className="space-y-2">
+            {insightsHistory.slice(0, 5).map((item) => {
+              const isExpanded = expandedHistoryId === item.created_at
+              const dateStr = new Date(item.created_at).toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              })
+              const historyInsight = item.content
+
+              return (
+                <div
+                  key={item.created_at}
+                  className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] overflow-hidden"
+                >
+                  <button
+                    onClick={() => setExpandedHistoryId(isExpanded ? null : item.created_at)}
+                    className="flex w-full items-center justify-between p-4 text-left"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Brain className="size-4 text-[#A78BFA]/40" />
+                      <span className="text-sm text-white/60">
+                        {t('ai.generatedOn')} {dateStr}
+                      </span>
+                    </div>
+                    <ChevronDown
+                      className={`size-4 text-white/30 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-3 border-t border-white/[0.04] px-4 pb-4 pt-3">
+                          {/* Summary */}
+                          <p className="text-sm leading-relaxed text-white/60">{historyInsight.summary}</p>
+
+                          {/* Strengths */}
+                          {historyInsight.strengths?.length > 0 && (
+                            <div>
+                              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400/50">
+                                {t('ai.strengths')}
+                              </p>
+                              <ul className="space-y-1">
+                                {historyInsight.strengths.map((s: string, i: number) => (
+                                  <li key={i} className="flex gap-2 text-xs text-white/45">
+                                    <CheckCircle className="mt-0.5 size-3 shrink-0 text-emerald-400/40" />
+                                    {s}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* Weaknesses */}
+                          {historyInsight.weaknesses?.length > 0 && (
+                            <div>
+                              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-amber-400/50">
+                                {t('ai.weaknesses')}
+                              </p>
+                              <ul className="space-y-1">
+                                {historyInsight.weaknesses.map((w: string, i: number) => (
+                                  <li key={i} className="flex gap-2 text-xs text-white/45">
+                                    <AlertTriangle className="mt-0.5 size-3 shrink-0 text-amber-400/40" />
+                                    {w}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* Weekly Focus */}
+                          {historyInsight.weekly_focus && (
+                            <div className="rounded-lg bg-[#A78BFA]/[0.04] p-3">
+                              <p className="text-xs leading-relaxed text-white/50">{historyInsight.weekly_focus}</p>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )
+            })}
+          </div>
         </motion.div>
       )}
     </div>
