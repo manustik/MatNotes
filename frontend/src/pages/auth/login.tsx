@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input'
 function FloatingOrbs() {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute -left-20 -top-20 size-72 rounded-full bg-white/[0.03]" style={{ filter: 'blur(80px)' }} />
-      <div className="absolute -bottom-20 -right-20 size-60 rounded-full bg-white/[0.02]" style={{ filter: 'blur(80px)' }} />
+      <div className="absolute -left-10 -top-10 size-64 rounded-full bg-white/[0.02]" />
+      <div className="absolute -bottom-10 -right-10 size-52 rounded-full bg-white/[0.015]" />
     </div>
   )
 }
