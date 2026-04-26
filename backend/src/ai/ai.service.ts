@@ -353,38 +353,84 @@ Return ONLY valid JSON:
   }
 
   async generateWeeklySummary(userId: string): Promise<WeeklySummaryResponse> {
-    const { json, language } = await this.gatherUserContext(userId);
-    const langLabel = language === 'es' ? 'Spanish' : 'English';
+    const client = this.supabaseService.getClient();
 
+    // Only load this week's data — not all 30 sessions
     const today = new Date();
     const weekAgo = new Date(today);
     weekAgo.setDate(weekAgo.getDate() - 7);
     const periodStr = `${this.formatDate(weekAgo)}-${this.formatDate(today)}`;
 
-    const systemPrompt = `You are an expert BJJ coach. Respond ONLY in ${langLabel}. Generate a weekly training summary focusing on the last 7 days.
+    const [profileRes, sessionsRes] = await Promise.all([
+      client.from('profiles').select('belt_rank, language, display_name').eq('id', userId).single(),
+      client
+        .from('sessions')
+        .select('date, rating, gi_type, session_type, duration_minutes, notes, session_techniques(techniques(name, category)), sparring_rounds(result, submission_used)')
+        .eq('user_id', userId)
+        .gte('date', weekAgo.toISOString())
+        .order('date', { ascending: false }),
+    ]);
 
-Return ONLY valid JSON:
-{
-  "period": "${periodStr}",
-  "sessions_count": 0,
-  "total_duration_minutes": 0,
-  "highlights": ["max 3 items"],
-  "areas_trained": [{"category":"guard","count":0}],
-  "sparring_record": {"wins":0,"losses":0,"draws":0},
-  "progress_notes": "what improved",
-  "next_week_plan": "suggested focus",
-  "coach_message": "encouraging message"
-}`;
+    const profile = profileRes.data;
+    const sessions = sessionsRes.data || [];
+    const language = profile?.language || 'en';
+    const langLabel = language === 'es' ? 'Spanish' : 'English';
+
+    if (sessions.length === 0) {
+      return {
+        period: periodStr,
+        sessions_count: 0,
+        total_duration_minutes: 0,
+        highlights: [],
+        areas_trained: [],
+        sparring_record: { wins: 0, losses: 0, draws: 0 },
+        progress_notes: '',
+        next_week_plan: '',
+        coach_message: '',
+      };
+    }
+
+    // Pre-aggregate weekly stats
+    let totalDuration = 0;
+    let wins = 0, losses = 0, draws = 0;
+    const catCount: Record<string, number> = {};
+    const notes: string[] = [];
+
+    for (const s of sessions) {
+      if (s.duration_minutes) totalDuration += s.duration_minutes;
+      if (s.notes) notes.push(s.notes.slice(0, 100));
+      for (const st of (s as any).session_techniques || []) {
+        const t = (st as any).techniques;
+        if (t) catCount[t.category] = (catCount[t.category] || 0) + 1;
+      }
+      for (const r of s.sparring_rounds || []) {
+        if (r.result === 'submission' || r.result === 'positional_win') wins++;
+        else if (r.result === 'submitted' || r.result === 'positional_loss') losses++;
+        else draws++;
+      }
+    }
+
+    const weekContext = {
+      name: profile?.display_name || 'User',
+      belt: profile?.belt_rank,
+      sessions: sessions.length,
+      duration: totalDuration,
+      categories: catCount,
+      sparring: { wins, losses, draws },
+      notes: notes.slice(0, 3),
+    };
+
+    const prompt = `BJJ coach. Weekly summary for ${langLabel}. Period: ${periodStr}. Data: ${JSON.stringify(weekContext)}. Return ONLY valid JSON in ${langLabel}: {"period":"${periodStr}","sessions_count":${sessions.length},"total_duration_minutes":${totalDuration},"highlights":["max 3"],"areas_trained":[{"category":"x","count":0}],"sparring_record":{"wins":${wins},"losses":${losses},"draws":${draws}},"progress_notes":"1-2 sentences","next_week_plan":"1-2 sentences","coach_message":"motivational 1 sentence"}`;
 
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: JSON.stringify(json) },
+          { role: 'system', content: `Respond ONLY with valid JSON in ${langLabel}. All text values in ${langLabel}. No greetings.` },
+          { role: 'user', content: prompt },
         ],
         temperature: 0.7,
-        max_tokens: 3000,
+        max_tokens: 500,
       });
 
       const content = response.choices[0]?.message?.content;
