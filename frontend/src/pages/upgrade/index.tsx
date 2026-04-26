@@ -7,25 +7,22 @@ import { useTranslation } from '@/lib/i18n'
 import { apiFetch } from '@/lib/api'
 
 const FREE_FEATURES = [
-  { key: 'sessions', label: 'Unlimited sessions' },
-  { key: 'techniques', label: 'All 147 techniques' },
-  { key: 'stats', label: 'Full statistics' },
-  { key: 'timer', label: 'Round timer' },
-  { key: 'summary', label: 'Weekly summary' },
-  { key: 'ai', label: '1 AI analysis/month' },
-  { key: 'tips', label: 'Generic session tips' },
-  { key: 'photos', label: '1 photo per session' },
+  { key: 'sessions', labelKey: 'upgrade.freeSessions' },
+  { key: 'techniques', labelKey: 'upgrade.freeTechniques' },
+  { key: 'stats', labelKey: 'upgrade.freeStats' },
+  { key: 'tools', labelKey: 'upgrade.freeTools' },
+  { key: 'ai', labelKey: 'upgrade.freeAi' },
+  { key: 'photos', labelKey: 'upgrade.freePhotos' },
 ]
 
 const PRO_FEATURES = [
-  { key: 'everything', label: 'Everything in Free' },
-  { key: 'ai', label: 'Unlimited AI Coach' },
-  { key: 'tips', label: 'Personalized post-session tips' },
-  { key: 'daily', label: 'Daily training suggestions' },
-  { key: 'sparring', label: 'Sparring pattern analysis' },
-  { key: 'photos', label: '5 photos per session' },
-  { key: 'trial', label: '3-day free trial' },
-  { key: 'support', label: 'Priority support' },
+  { key: 'everything', labelKey: 'upgrade.proEverything' },
+  { key: 'ai', labelKey: 'upgrade.proAi' },
+  { key: 'tips', labelKey: 'upgrade.proTips' },
+  { key: 'daily', labelKey: 'upgrade.proDaily' },
+  { key: 'sparring', labelKey: 'upgrade.proSparring' },
+  { key: 'photos', labelKey: 'upgrade.proPhotos' },
+  { key: 'support', labelKey: 'upgrade.proSupport' },
 ]
 
 export default function UpgradePage() {
@@ -146,7 +143,7 @@ export default function UpgradePage() {
             {FREE_FEATURES.map((feature) => (
               <div key={feature.key} className="flex items-center gap-2.5">
                 <Check className="size-3.5 text-white/20" />
-                <span className="text-sm text-white/50">{feature.label}</span>
+                <span className="text-sm text-white/50">{t(feature.labelKey as any)}</span>
               </div>
             ))}
           </div>
@@ -181,7 +178,7 @@ export default function UpgradePage() {
             {PRO_FEATURES.map((feature) => (
               <div key={feature.key} className="flex items-center gap-2.5">
                 <Zap className="size-3.5 text-[#A78BFA]/50" />
-                <span className="text-sm text-white/70">{feature.label}</span>
+                <span className="text-sm text-white/70">{t(feature.labelKey as any)}</span>
               </div>
             ))}
           </div>
