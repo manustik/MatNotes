@@ -486,6 +486,15 @@ export const en = {
   'trial.keepPro': 'Subscribe to keep Pro',
 
   // Legal
+  'install.title': 'Install MatNotes',
+  'install.description': 'Add MatNotes to your home screen for a better experience',
+  'install.button': 'Install App',
+  'install.howTo': 'How to install',
+  'install.iosTitle': 'Install MatNotes',
+  'install.iosStep1': 'Tap the Share button in Safari (the square with arrow)',
+  'install.iosStep2': 'Scroll down and tap "Add to Home Screen"',
+  'install.iosStep3': 'Tap "Add" to confirm',
+  'install.understood': 'Got it',
   'legal.terms': 'Terms of Service',
   'legal.privacy': 'Privacy Policy',
   'legal.agreeTo': 'By creating an account you agree to our',

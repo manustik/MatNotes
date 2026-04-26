@@ -486,6 +486,15 @@ export const es = {
   'trial.keepPro': 'Suscribete para mantener Pro',
 
   // Legal
+  'install.title': 'Instalar MatNotes',
+  'install.description': 'Anade MatNotes a tu pantalla de inicio para una mejor experiencia',
+  'install.button': 'Instalar App',
+  'install.howTo': 'Como instalar',
+  'install.iosTitle': 'Instalar MatNotes',
+  'install.iosStep1': 'Pulsa el boton Compartir en Safari (el cuadrado con flecha)',
+  'install.iosStep2': 'Baja y pulsa "Anadir a pantalla de inicio"',
+  'install.iosStep3': 'Pulsa "Anadir" para confirmar',
+  'install.understood': 'Entendido',
   'legal.terms': 'Terminos de Servicio',
   'legal.privacy': 'Politica de Privacidad',
   'legal.agreeTo': 'Al crear una cuenta aceptas nuestros',

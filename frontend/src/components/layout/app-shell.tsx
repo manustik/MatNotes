@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useProfileStore } from '@/stores/profile-store'
 import { BottomNav } from './bottom-nav'
 import { AppTour } from '../app-tour'
+import { InstallBanner } from '../install-banner'
 
 export function AppShell() {
   const user = useAuthStore((s) => s.user)
@@ -47,6 +48,7 @@ export function AppShell() {
 
       <BottomNav />
       <AppTour />
+      <InstallBanner />
     </div>
   )
 }
