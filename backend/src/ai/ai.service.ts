@@ -563,15 +563,15 @@ Return ONLY valid JSON:
     const neglected = ['guard','passes','sweeps','takedowns','submissions','escapes','positions','transitions']
       .filter(c => !recentCats.has(c));
 
-    // Ultra-short prompt
-    const prompt = `BJJ ${profile?.belt_rank || 'white'} belt. Recently trained: ${[...recentCats].join(', ')}. Neglected: ${neglected.join(', ') || 'none'}. Top techniques: ${topTechs.slice(0,5).join(', ')}. Suggest ONE technique for today in ${langLabel}. JSON only: {"suggestion":"1 sentence why","category":"x","technique":"Name"}`;
+    // Compact but valuable prompt
+    const prompt = `You are a BJJ coach. ${profile?.belt_rank || 'white'} belt student. Last 5 sessions: ${topTechs.slice(0,8).join(', ')}. Neglected areas: ${neglected.join(', ') || 'none'}. Respond in ${langLabel}. Suggest ONE technique for today. Include: why it connects to their game, and a specific 5-minute drill. JSON: {"suggestion":"2-3 sentences: why this technique + specific drill to practice","category":"guard","technique":"Technique Name"}`;
 
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.8,
-        max_tokens: 150,
+        max_tokens: 250,
       });
 
       const content = response.choices[0]?.message?.content;
