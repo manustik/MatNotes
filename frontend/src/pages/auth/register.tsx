@@ -272,7 +272,7 @@ export default function RegisterPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="text-center text-sm text-white/40"
+              className="mt-6 text-center text-sm text-white/40"
             >
               {t('auth.hasAccount')}{' '}
               <Link to="/auth/login" className="font-medium text-white/60 hover:text-white/80">
