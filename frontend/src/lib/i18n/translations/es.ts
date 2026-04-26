@@ -502,6 +502,7 @@ export const es = {
   'legal.and': 'y',
 
   // AI extras
+  'ai.onlyWithChanges': 'Nuevo analisis disponible cuando registres sesiones o actualices tu perfil',
   'ai.nothingNew': 'Nada nuevo que analizar',
   'ai.nothingNewSub': 'Registra mas sesiones o actualiza tu perfil para obtener nuevos insights',
   'ai.history': 'Analisis Anteriores',

@@ -20,7 +20,6 @@ import { useAiStore } from '@/stores/ai-store'
 import { useSubscriptionStore } from '@/stores/subscription-store'
 import { useTranslation } from '@/lib/i18n'
 
-const COOLDOWN_MS = 5 * 60 * 1000 // 5 minutes
 
 const containerVariants = {
   hidden: {},
@@ -56,34 +55,16 @@ export default function AiInsightsPage() {
     loadInsightsHistory()
   }, [loadSubscription, loadInsightsHistory])
 
-  const [cooldownRemaining, setCooldownRemaining] = useState(0)
-
-  // Cooldown timer
-  useEffect(() => {
-    if (!lastInsightsGenerated) return
-
-    const update = () => {
-      const elapsed = Date.now() - lastInsightsGenerated
-      const remaining = Math.max(0, COOLDOWN_MS - elapsed)
-      setCooldownRemaining(remaining)
-    }
-
-    update()
-    const interval = setInterval(update, 1000)
-    return () => clearInterval(interval)
-  }, [lastInsightsGenerated])
-
-  const isCoolingDown = cooldownRemaining > 0
-  const cooldownText = isCoolingDown
-    ? `${Math.floor(cooldownRemaining / 60000)}:${String(Math.floor((cooldownRemaining % 60000) / 1000)).padStart(2, '0')}`
-    : ''
-
   const handleGenerate = useCallback(async () => {
-    if (isCoolingDown || loadingInsights) return
+    if (loadingInsights) return
     setNothingNew(false)
-    await generateInsights()
-    loadInsightsHistory()
-  }, [isCoolingDown, loadingInsights, generateInsights, loadInsightsHistory])
+    try {
+      await generateInsights()
+      loadInsightsHistory()
+    } catch {
+      // Error handled by store
+    }
+  }, [loadingInsights, generateInsights, loadInsightsHistory])
 
   // Detect "nothing new" error from backend
   useEffect(() => {
@@ -93,6 +74,9 @@ export default function AiInsightsPage() {
       setNothingNew(false)
     }
   }, [error])
+
+  // Block button if insights exist (backend will validate changes)
+  const hasExistingInsights = !!insights || insightsHistory.length > 0
 
   const sortedRecommendations = insights?.recommendations
     ? [...insights.recommendations].sort(
@@ -215,14 +199,30 @@ export default function AiInsightsPage() {
           transition={{ delay: 0.1 }}
           className="mb-6"
         >
-          <button
-            onClick={handleGenerate}
-            disabled={isCoolingDown || loadingInsights}
-            className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition-all active:bg-white/[0.1] disabled:opacity-40 disabled:active:bg-white/[0.06]"
-          >
-            <Sparkles className="size-4 text-[#A78BFA]/70" />
-            {isCoolingDown ? t('ai.availableIn', { time: cooldownText }) : insights ? t('ai.reanalyzeTraining') : t('ai.analyzeTraining')}
-          </button>
+          {hasExistingInsights && !nothingNew ? (
+            <div className="space-y-2">
+              <button
+                onClick={handleGenerate}
+                disabled={loadingInsights}
+                className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition-all active:bg-white/[0.1] disabled:opacity-40"
+              >
+                <Sparkles className="size-4 text-[#A78BFA]/70" />
+                {t('ai.reanalyzeTraining')}
+              </button>
+              <p className="text-center text-[10px] text-white/25">
+                {t('ai.onlyWithChanges')}
+              </p>
+            </div>
+          ) : !nothingNew ? (
+            <button
+              onClick={handleGenerate}
+              disabled={loadingInsights}
+              className="flex w-full items-center justify-center gap-2 rounded-[14px] border border-white/[0.1] bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition-all active:bg-white/[0.1] disabled:opacity-40"
+            >
+              <Sparkles className="size-4 text-[#A78BFA]/70" />
+              {t('ai.analyzeTraining')}
+            </button>
+          ) : null}
         </motion.div>
       )}
 

@@ -502,6 +502,7 @@ export const en = {
   'legal.and': 'and',
 
   // AI extras
+  'ai.onlyWithChanges': 'New analysis available when you log sessions or update your profile',
   'ai.nothingNew': 'Nothing new to analyze',
   'ai.nothingNewSub': 'Log more training sessions or update your profile to get new insights',
   'ai.history': 'Previous Analyses',
