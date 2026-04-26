@@ -523,76 +523,55 @@ Return ONLY valid JSON:
 
   async getDailySuggestion(userId: string): Promise<DailySuggestionResponse | null> {
     const isPro = await this.isProUser(userId);
-
-    if (!isPro) {
-      return null;
-    }
+    if (!isPro) return null;
 
     // Check 24h cache
     const cached = this.dailySuggestionCache.get(userId);
     if (cached && (Date.now() - cached.timestamp) < 24 * 60 * 60 * 1000) {
-      this.logger.log(`Returning cached daily suggestion for user ${userId}`);
       return cached.data;
     }
 
     const client = this.supabaseService.getClient();
 
+    // Minimal query — only what we need
     const [profileRes, sessionsRes] = await Promise.all([
       client.from('profiles').select('belt_rank, language').eq('id', userId).single(),
       client
         .from('sessions')
-        .select('date, session_techniques(technique_id, techniques(name, category))')
+        .select('date, session_techniques(techniques(name, category))')
         .eq('user_id', userId)
         .order('date', { ascending: false })
-        .limit(30),
+        .limit(10),
     ]);
 
     const profile = profileRes.data;
     const sessions = sessionsRes.data || [];
+    if (sessions.length === 0) return null;
+
     const language = profile?.language || 'en';
     const langLabel = language === 'es' ? 'Spanish' : 'English';
-    const belt = profile?.belt_rank || 'unknown';
 
-    // Find categories not trained in the last 2 weeks
-    const twoWeeksAgo = new Date();
-    twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-
-    const recentCategories = new Set<string>();
-    const allTechFreq: Record<string, number> = {};
-
-    for (const s of sessions) {
-      const isRecent = new Date(s.date) >= twoWeeksAgo;
+    // Pre-calculate: recent categories + top techniques (no raw data to AI)
+    const recentCats = new Set<string>();
+    const topTechs: string[] = [];
+    for (const s of sessions.slice(0, 5)) {
       for (const st of (s as any).session_techniques || []) {
         const t = (st as any).techniques;
-        if (t) {
-          allTechFreq[t.name] = (allTechFreq[t.name] || 0) + 1;
-          if (isRecent) recentCategories.add(t.category);
-        }
+        if (t) { recentCats.add(t.category); topTechs.push(t.name); }
       }
     }
+    const neglected = ['guard','passes','sweeps','takedowns','submissions','escapes','positions','transitions']
+      .filter(c => !recentCats.has(c));
 
-    const allCategories = ['guard', 'passes', 'sweeps', 'takedowns', 'submissions', 'escapes', 'positions', 'transitions'];
-    const neglectedCategories = allCategories.filter((c) => !recentCategories.has(c));
-
-    const trainingContext = {
-      belt,
-      total_sessions: sessions.length,
-      most_practiced: Object.entries(allTechFreq).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count })),
-      neglected_categories: neglectedCategories,
-      recently_trained_categories: Array.from(recentCategories),
-    };
-
-    const systemPrompt = `Based on this practitioner's training history, suggest ONE specific technique to train today. Pick something they haven't practiced recently. Respond in ${langLabel}. Return JSON: {"suggestion": "why they should train this", "category": "guard", "technique": "Spider Guard"}`;
+    // Ultra-short prompt
+    const prompt = `BJJ ${profile?.belt_rank || 'white'} belt. Recently trained: ${[...recentCats].join(', ')}. Neglected: ${neglected.join(', ') || 'none'}. Top techniques: ${topTechs.slice(0,5).join(', ')}. Suggest ONE technique for today in ${langLabel}. JSON only: {"suggestion":"1 sentence why","category":"x","technique":"Name"}`;
 
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: JSON.stringify(trainingContext) },
-        ],
-        temperature: 0.7,
-        max_tokens: 300,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.8,
+        max_tokens: 150,
       });
 
       const content = response.choices[0]?.message?.content;
