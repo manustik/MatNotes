@@ -163,6 +163,7 @@ export const es = {
   'profile.logout': 'Cerrar Sesion',
   'profile.logoutTitle': 'Cerrar sesion?',
   'profile.logoutConfirm': 'Estas seguro de que quieres cerrar sesion en MatNotes?',
+  'profile.avatarUpdated': 'Foto actualizada',
   'profile.version': 'MatNotes v1.0.0',
   'profile.settingsSaved': 'Configuracion guardada',
   'profile.saving': 'Guardando...',

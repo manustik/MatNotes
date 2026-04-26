@@ -163,6 +163,7 @@ export const en = {
   'profile.logout': 'Log Out',
   'profile.logoutTitle': 'Log out?',
   'profile.logoutConfirm': 'Are you sure you want to log out of MatNotes?',
+  'profile.avatarUpdated': 'Photo updated',
   'profile.version': 'MatNotes v1.0.0',
   'profile.settingsSaved': 'Settings saved',
   'profile.saving': 'Saving...',
