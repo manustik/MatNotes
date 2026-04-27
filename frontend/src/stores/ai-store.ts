@@ -81,7 +81,6 @@ export const useAiStore = create<AiState>((set) => ({
     set({ loadingSummary: true, error: null })
     try {
       const data = await apiFetch<WeeklySummary>('/ai/weekly-summary/latest')
-      // Validate it's actually a weekly summary (not an insight)
       if (data && data.period && typeof data.sessions_count === 'number') {
         set({ weeklySummary: data })
       } else {
