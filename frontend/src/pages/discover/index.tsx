@@ -17,6 +17,7 @@ export default function DiscoverPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const {
+    feedMode, setFeedMode,
     feedItems, loading, hasMore, loadFeed, loadMore,
     searchQuery, setSearchQuery, searchUsers, searchResults,
     filters, setFilter,
@@ -24,7 +25,6 @@ export default function DiscoverPage() {
 
   const [showSearch, setShowSearch] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
-  const [activeTab, setActiveTab] = useState<'sessions' | 'people'>('sessions')
   const observerRef = useRef<HTMLDivElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout>>()
 
@@ -54,7 +54,7 @@ export default function DiscoverPage() {
   // Search debounce
   const handleSearchChange = (value: string) => {
     setSearchQuery(value)
-    setShowSearch(activeTab === 'sessions' && value.length > 0)
+    setShowSearch(value.length > 0)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
       searchUsers(value)
@@ -135,28 +135,28 @@ export default function DiscoverPage() {
       <div className="relative mb-4 flex items-center justify-between">
         {/* Tabs */}
         <div className="flex rounded-lg bg-white/[0.03] p-1">
-          {(['sessions', 'people'] as const).map((tab) => (
+          {(['following', 'explore'] as const).map((mode) => (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
+              key={mode}
+              onClick={() => setFeedMode(mode)}
               className="relative rounded-md px-4 py-1.5 text-xs font-medium"
             >
-              {activeTab === tab && (
+              {feedMode === mode && (
                 <motion.div
                   layoutId="discover-tab"
                   className="absolute inset-0 rounded-md border border-white/[0.08] bg-white/[0.08]"
                   transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
-              <span className={`relative z-10 ${activeTab === tab ? 'text-white' : 'text-white/40'}`}>
-                {t(`discover.tab${tab.charAt(0).toUpperCase() + tab.slice(1)}` as any)}
+              <span className={`relative z-10 ${feedMode === mode ? 'text-white' : 'text-white/40'}`}>
+                {t(`discover.tab${mode.charAt(0).toUpperCase() + mode.slice(1)}` as any)}
               </span>
             </button>
           ))}
         </div>
 
-        {/* Filters button */}
-        {activeTab === 'sessions' && (() => {
+        {/* Filters button — only in explore mode */}
+        {feedMode === 'explore' && (() => {
           const activeCount = [filters.belt, filters.gi, filters.sessionType].filter(Boolean).length + (filters.sort !== 'recent' ? 1 : 0)
           return (
             <button
@@ -298,8 +298,8 @@ export default function DiscoverPage() {
         )}
       </AnimatePresence>
 
-      {/* Content by tab */}
-      {!showSearch && activeTab === 'sessions' && (
+      {/* Feed */}
+      {!showSearch && (
         <div className="space-y-4">
           {feedItems.map((item) => (
             <FeedCard key={item.session_id} item={item} />
@@ -313,54 +313,15 @@ export default function DiscoverPage() {
 
           {!loading && feedItems.length === 0 && (
             <div className="flex flex-col items-center py-16">
-              <p className="text-sm text-white/40">{t('discover.empty' as any)}</p>
+              <p className="text-sm text-white/40">
+                {feedMode === 'following'
+                  ? t('discover.emptyFollowing' as any)
+                  : t('discover.empty' as any)}
+              </p>
             </div>
           )}
 
           <div ref={observerRef} className="h-1" />
-        </div>
-      )}
-
-      {!showSearch && activeTab === 'people' && (
-        <div>
-          {searchResults.length > 0 ? (
-            <div className="space-y-3">
-              {searchResults.map((user) => {
-                const avatar = user.avatar_url
-                  ? supabase.storage.from('avatars').getPublicUrl(user.avatar_url).data?.publicUrl
-                  : null
-                return (
-                  <button
-                    key={user.id}
-                    onClick={() => user.username && navigate(`/user/${user.username}`)}
-                    className="flex w-full items-center gap-3 rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-3 text-left transition-colors active:bg-white/[0.06]"
-                  >
-                    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-white/[0.08]">
-                      {avatar ? (
-                        <img src={avatar} alt="" className="size-full object-cover" />
-                      ) : (
-                        <span className="text-sm font-bold text-white">
-                          {user.display_name?.charAt(0).toUpperCase() ?? '?'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{user.display_name}</p>
-                      <div className="flex items-center gap-2">
-                        {user.username && <span className="text-xs text-white/40">@{user.username}</span>}
-                        <div className="h-1.5 w-6 rounded-full" style={{ backgroundColor: BELT_COLORS[user.belt_rank] }} />
-                        {user.city && <span className="text-[10px] text-white/20">{user.city}</span>}
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-16">
-              <p className="text-sm text-white/40">{t('discover.searchPeople' as any)}</p>
-            </div>
-          )}
         </div>
       )}
     </div>

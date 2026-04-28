@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import type { BeltRank, DiscoverFeedItem, GiType, SessionType } from '@/lib/types'
 
+type FeedMode = 'following' | 'explore'
+
 interface DiscoverFilters {
   city: string | null
   belt: BeltRank | null
@@ -13,6 +15,7 @@ interface DiscoverFilters {
 }
 
 interface DiscoverStore {
+  feedMode: FeedMode
   feedItems: DiscoverFeedItem[]
   loading: boolean
   hasMore: boolean
@@ -28,6 +31,7 @@ interface DiscoverStore {
     city: string | null
   }>
 
+  setFeedMode: (mode: FeedMode) => void
   loadFeed: () => Promise<void>
   loadMore: () => Promise<void>
   resetFeed: () => void
@@ -39,6 +43,7 @@ interface DiscoverStore {
 const PAGE_SIZE = 20
 
 export const useDiscoverStore = create<DiscoverStore>((set, get) => ({
+  feedMode: 'following',
   feedItems: [],
   loading: false,
   hasMore: true,
@@ -47,23 +52,42 @@ export const useDiscoverStore = create<DiscoverStore>((set, get) => ({
   searchQuery: '',
   searchResults: [],
 
+  setFeedMode: (mode) => {
+    set({ feedMode: mode, feedItems: [], offset: 0, hasMore: true })
+    get().loadFeed()
+  },
+
   loadFeed: async () => {
     if (get().loading) return
-    const { filters } = get()
+    const { filters, feedMode } = get()
     set({ loading: true, offset: 0, hasMore: true })
 
     try {
-      const { data, error } = await supabase.rpc('discover_feed', {
-        p_limit: PAGE_SIZE,
-        p_offset: 0,
-        p_city: filters.city,
-        p_belt: filters.belt,
-        p_gi: filters.gi,
-        p_session_type: filters.sessionType,
-        p_date_from: filters.dateFrom,
-        p_date_to: filters.dateTo,
-        p_sort: filters.sort,
-      })
+      let data: any[] | null = null
+      let error: any = null
+
+      if (feedMode === 'following') {
+        const result = await supabase.rpc('following_feed', {
+          p_limit: PAGE_SIZE,
+          p_offset: 0,
+        })
+        data = result.data
+        error = result.error
+      } else {
+        const result = await supabase.rpc('discover_feed', {
+          p_limit: PAGE_SIZE,
+          p_offset: 0,
+          p_city: filters.city,
+          p_belt: filters.belt,
+          p_gi: filters.gi,
+          p_session_type: filters.sessionType,
+          p_date_from: filters.dateFrom,
+          p_date_to: filters.dateTo,
+          p_sort: filters.sort,
+        })
+        data = result.data
+        error = result.error
+      }
 
       if (error) {
         set({ loading: false })
@@ -82,23 +106,37 @@ export const useDiscoverStore = create<DiscoverStore>((set, get) => ({
   },
 
   loadMore: async () => {
-    const { filters, offset, loading, hasMore } = get()
+    const { filters, offset, loading, hasMore, feedMode } = get()
     if (loading || !hasMore) return
 
     set({ loading: true })
 
     try {
-      const { data, error } = await supabase.rpc('discover_feed', {
-        p_limit: PAGE_SIZE,
-        p_offset: offset,
-        p_city: filters.city,
-        p_belt: filters.belt,
-        p_gi: filters.gi,
-        p_session_type: filters.sessionType,
-        p_date_from: filters.dateFrom,
-        p_date_to: filters.dateTo,
-        p_sort: filters.sort,
-      })
+      let data: any[] | null = null
+      let error: any = null
+
+      if (feedMode === 'following') {
+        const result = await supabase.rpc('following_feed', {
+          p_limit: PAGE_SIZE,
+          p_offset: offset,
+        })
+        data = result.data
+        error = result.error
+      } else {
+        const result = await supabase.rpc('discover_feed', {
+          p_limit: PAGE_SIZE,
+          p_offset: offset,
+          p_city: filters.city,
+          p_belt: filters.belt,
+          p_gi: filters.gi,
+          p_session_type: filters.sessionType,
+          p_date_from: filters.dateFrom,
+          p_date_to: filters.dateTo,
+          p_sort: filters.sort,
+        })
+        data = result.data
+        error = result.error
+      }
 
       if (error) {
         set({ loading: false })
@@ -124,7 +162,6 @@ export const useDiscoverStore = create<DiscoverStore>((set, get) => ({
     set((state) => ({
       filters: { ...state.filters, [key]: value },
     }))
-    // Reload feed with new filters
     get().loadFeed()
   },
 
@@ -137,7 +174,6 @@ export const useDiscoverStore = create<DiscoverStore>((set, get) => ({
     const { data } = await supabase
       .from('profiles')
       .select('id, display_name, username, avatar_url, belt_rank, city')
-      .eq('is_public', true)
       .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
       .limit(10)
 
