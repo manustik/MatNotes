@@ -37,9 +37,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   loadInitial: async () => {
     set({ loading: true })
     try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not authenticated')
+
       const { data, error } = await supabase
         .from('sessions')
         .select('*, session_techniques(technique_id, techniques(*))')
+        .eq('user_id', user.id)
         .order('date', { ascending: false })
         .limit(20)
 
@@ -66,9 +70,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
       if (!cursorSession) return
 
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
       const { data, error } = await supabase
         .from('sessions')
         .select('*, session_techniques(technique_id, techniques(*))')
+        .eq('user_id', user.id)
         .order('date', { ascending: false })
         .lt('date', cursorSession.date)
         .limit(20)
@@ -110,6 +118,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         gi_type: dto.gi_type ?? null,
         session_type: dto.session_type ?? null,
         duration_minutes: dto.duration_minutes ?? null,
+        is_shared: dto.is_shared ?? false,
       })
       .select()
       .single()
