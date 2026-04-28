@@ -20,7 +20,7 @@ export default function UsernameSetupPage({ onComplete }: UsernameSetupPageProps
   const [city, setCity] = useState<string | null>(null)
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle')
   const [saving, setSaving] = useState(false)
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(null)
 
   const usernameRegex = /^[a-z0-9_]{3,30}$/
 

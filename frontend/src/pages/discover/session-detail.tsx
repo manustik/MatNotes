@@ -25,7 +25,7 @@ interface SessionData {
   user_id: string
   techniques: Array<{ id: string; name: string; category: string }>
   photos: Array<{ id: string; storage_path: string; caption: string | null }>
-  sparring_rounds: Array<{ id: string; partner_name: string; result: SparringResult | null; submission_used: string | null; round_number: number }>
+  sparring_rounds: Array<{ id: string; partner_name: string; result: SparringResult | null; submission_used: string | null; notes: string | null; round_number: number }>
   profile: {
     display_name: string | null
     username: string | null
