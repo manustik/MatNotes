@@ -17,14 +17,16 @@ interface TourStep {
 const STEPS: TourStep[] = [
   // Home feed
   { titleKey: 'tour.homeTitle', descKey: 'tour.home', highlight: 'nav-home', route: '/home', modalPosition: 'top' },
+  // FAB — create session
+  { titleKey: 'tour.fabTitle', descKey: 'tour.fab', highlight: 'fab', route: '/home', modalPosition: 'top' },
+  // Share sessions
+  { titleKey: 'tour.shareTitle', descKey: 'tour.share', highlight: null, route: '/home', modalPosition: 'top' },
   // AI Coach card
   { titleKey: 'tour.aiCoachTitle', descKey: 'tour.aiCoach', highlight: 'ai-coach-card', route: '/home', modalPosition: 'bottom' },
   // Weekly stats
   { titleKey: 'tour.weeklyStatsTitle', descKey: 'tour.weeklyStats', highlight: 'weekly-stats', route: '/home', modalPosition: 'bottom' },
-  // FAB
-  { titleKey: 'tour.fabTitle', descKey: 'tour.fab', highlight: 'fab', route: '/home', modalPosition: 'top' },
-  // Tools
-  { titleKey: 'tour.toolsTitle', descKey: 'tour.tools', highlight: 'nav-tools', route: '/tools', modalPosition: 'top' },
+  // Discover
+  { titleKey: 'tour.discoverTitle', descKey: 'tour.discover', highlight: 'nav-discover', route: '/discover', modalPosition: 'top' },
   // Stats
   { titleKey: 'tour.statsTitle', descKey: 'tour.stats', highlight: 'nav-stats', route: '/stats', modalPosition: 'top' },
   // Profile
