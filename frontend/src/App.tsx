@@ -26,12 +26,20 @@ const NewCompetitionPage = lazy(() => import('@/pages/profile/competitions/new-c
 const CompetitionDetailPage = lazy(() => import('@/pages/profile/competitions/competition-detail'))
 const EditCompetitionPage = lazy(() => import('@/pages/profile/competitions/edit-competition'))
 const GamePlanPage = lazy(() => import('@/pages/profile/game-plan'))
+const BugReportPage = lazy(() => import('@/pages/profile/bug-report'))
 const AiInsightsPage = lazy(() => import('@/pages/ai/insights'))
 const UpgradePage = lazy(() => import('@/pages/upgrade'))
 const ToolsPage = lazy(() => import('@/pages/tools'))
 const TimerPage = lazy(() => import('@/pages/tools/timer'))
 const TermsPage = lazy(() => import('@/pages/legal/terms'))
 const PrivacyPage = lazy(() => import('@/pages/legal/privacy'))
+const UsernameSetupPage = lazy(() => import('@/pages/username-setup'))
+const DiscoverPage = lazy(() => import('@/pages/discover'))
+const SharedSessionDetailPage = lazy(() => import('@/pages/discover/session-detail'))
+const NotificationsPage = lazy(() => import('@/pages/notifications'))
+const PublicProfilePage = lazy(() => import('@/pages/user'))
+const FollowersPage = lazy(() => import('@/pages/user/followers'))
+const FollowingPage = lazy(() => import('@/pages/user/following'))
 
 function LoadingFallback() {
   return (
@@ -46,13 +54,14 @@ function ProtectedRoute() {
   const { t } = useTranslation()
   const [onboardingChecked, setOnboardingChecked] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  const [showUsernameSetup, setShowUsernameSetup] = useState(false)
   const [shouldTour, setShouldTour] = useState(false)
 
   useEffect(() => {
     if (!user || loading) return
     supabase
       .from('profiles')
-      .select('onboarding_completed')
+      .select('onboarding_completed, username')
       .eq('id', user.id)
       .single()
       .then(({ data, error }) => {
@@ -62,6 +71,8 @@ function ProtectedRoute() {
         }
         if (data && data.onboarding_completed === false) {
           setShowOnboarding(true)
+        } else if (data && !data.username) {
+          setShowUsernameSetup(true)
         }
         setOnboardingChecked(true)
       })
@@ -72,20 +83,31 @@ function ProtectedRoute() {
     if (!shouldTour) return
     // Wait for AppShell to render with nav elements
     const timer = setTimeout(() => {
-      startAppTour({
-        fab: t('tour.fab' as any),
-        home: t('tour.home' as any),
-        tools: t('tour.tools' as any),
-        stats: t('tour.stats' as any),
-        profile: t('tour.profile' as any),
-      })
+      startAppTour()
       setShouldTour(false)
     }, 600)
     return () => clearTimeout(timer)
   }, [shouldTour, t])
 
-  const handleOnboardingComplete = useCallback(() => {
+  const handleOnboardingComplete = useCallback(async () => {
     setShowOnboarding(false)
+    // After onboarding, check if username is set (new users might not have it)
+    if (user) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('username')
+        .eq('id', user.id)
+        .single()
+      if (data && !data.username) {
+        setShowUsernameSetup(true)
+        return
+      }
+    }
+    setShouldTour(true)
+  }, [user])
+
+  const handleUsernameSetupComplete = useCallback(() => {
+    setShowUsernameSetup(false)
     setShouldTour(true)
   }, [])
 
@@ -113,6 +135,14 @@ function ProtectedRoute() {
     return (
       <Suspense fallback={<LoadingFallback />}>
         <OnboardingPage onComplete={handleOnboardingComplete} />
+      </Suspense>
+    )
+  }
+
+  if (showUsernameSetup) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <UsernameSetupPage onComplete={handleUsernameSetupComplete} />
       </Suspense>
     )
   }
@@ -180,6 +210,12 @@ export default function App() {
               <Route path="/session/new" element={<NewSessionPage />} />
               <Route path="/session/:id" element={<SessionDetailPage />} />
               <Route path="/session/:id/edit" element={<EditSessionPage />} />
+              <Route path="/discover" element={<DiscoverPage />} />
+              <Route path="/discover/session/:id" element={<SharedSessionDetailPage />} />
+              <Route path="/user/:username" element={<PublicProfilePage />} />
+              <Route path="/user/:username/followers" element={<FollowersPage />} />
+              <Route path="/user/:username/following" element={<FollowingPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/tools" element={<ToolsPage />} />
               <Route path="/tools/timer" element={<TimerPage />} />
               <Route path="/stats" element={<StatsPage />} />
@@ -190,6 +226,7 @@ export default function App() {
               <Route path="/profile/competitions/:id" element={<CompetitionDetailPage />} />
               <Route path="/profile/competitions/:id/edit" element={<EditCompetitionPage />} />
               <Route path="/profile/game-plan" element={<GamePlanPage />} />
+              <Route path="/profile/bug-report" element={<BugReportPage />} />
               <Route path="/ai/insights" element={<AiInsightsPage />} />
               <Route path="/upgrade" element={<UpgradePage />} />
             </Route>

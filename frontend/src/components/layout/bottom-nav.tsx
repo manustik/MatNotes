@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n'
 
 const tabDefs = [
   { to: '/home', icon: Home, labelKey: 'nav.home', tourId: 'nav-home' },
-  { to: '/tools', icon: Compass, labelKey: 'nav.tools', tourId: 'nav-tools' },
+  { to: '/discover', icon: Compass, labelKey: 'nav.discover', tourId: 'nav-discover' },
   { to: '/stats', icon: BarChart2, labelKey: 'nav.stats', tourId: 'nav-stats' },
   { to: '/profile', icon: User, labelKey: 'nav.profile', tourId: 'nav-profile' },
 ] as const

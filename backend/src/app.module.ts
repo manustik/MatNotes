@@ -5,6 +5,7 @@ import { SupabaseModule } from './supabase/supabase.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { StripeModule } from './stripe/stripe.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { StripeModule } from './stripe/stripe.module.js';
     AuthModule,
     AiModule,
     StripeModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

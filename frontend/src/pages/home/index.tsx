@@ -441,7 +441,16 @@ export default function HomePage() {
 
             {sessions.map((session) => (
               <motion.div key={session.id} variants={itemVariants} layout>
-                <SessionCard session={session} />
+                <SessionCard
+                  session={session}
+                  onShareToggle={(id, isShared) => {
+                    useSessionStore.setState((s) => ({
+                      sessions: s.sessions.map((sess) =>
+                        sess.id === id ? { ...sess, is_shared: isShared } : sess
+                      ),
+                    }))
+                  }}
+                />
               </motion.div>
             ))}
 

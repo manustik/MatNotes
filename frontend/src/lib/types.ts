@@ -15,6 +15,11 @@ export interface Profile {
   onboarding_completed: boolean
   subscription_tier: 'free' | 'pro'
   ai_uses_this_month: number
+  username: string | null
+  country: string | null
+  city: string | null
+  bio: string | null
+  is_public: boolean
   created_at: string
   updated_at: string
 }
@@ -40,11 +45,31 @@ export interface Session {
   gi_type: GiType | null
   session_type: SessionType | null
   duration_minutes: number | null
+  is_shared: boolean
   created_at: string
   updated_at: string
   techniques?: Technique[]
   photos?: Photo[]
   sparring_rounds?: SparringRound[]
+}
+
+export interface DiscoverFeedItem {
+  session_id: string
+  session_date: string
+  session_notes: string | null
+  session_rating: number | null
+  session_gi_type: GiType | null
+  session_type: SessionType | null
+  session_duration: number | null
+  user_id: string
+  display_name: string | null
+  username: string | null
+  avatar_url: string | null
+  belt_rank: BeltRank
+  country: string | null
+  city: string | null
+  likes_count?: number
+  comments_count?: number
 }
 
 export interface Photo {
@@ -81,6 +106,7 @@ export interface CreateSessionDto {
   gi_type?: GiType
   session_type?: SessionType
   duration_minutes?: number
+  is_shared?: boolean
 }
 
 export const CATEGORY_LABELS: Record<TechniqueCategory, string> = {
@@ -204,4 +230,28 @@ export interface BeltCurriculumEntry {
   completed: boolean
   completed_at: string | null
   created_at: string
+}
+
+// ----------------------
+// Social types
+// ----------------------
+
+export type SocialPlatform = 'instagram' | 'x' | 'facebook' | 'youtube' | 'tiktok' | 'linkedin' | 'website'
+
+export interface SocialLink {
+  id: string
+  user_id: string
+  platform: SocialPlatform
+  url: string
+  created_at: string
+}
+
+export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatform, string> = {
+  instagram: 'Instagram',
+  x: 'X (Twitter)',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  linkedin: 'LinkedIn',
+  website: 'Website',
 }

@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Outlet, Link } from 'react-router-dom'
+import { Bell } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useProfileStore } from '@/stores/profile-store'
+import { useNotificationStore } from '@/stores/notification-store'
 import { BottomNav } from './bottom-nav'
 import { AppTour } from '../app-tour'
 import { InstallBanner } from '../install-banner'
@@ -9,12 +11,24 @@ import { InstallBanner } from '../install-banner'
 export function AppShell() {
   const user = useAuthStore((s) => s.user)
   const { avatarUrl, loadAvatar } = useProfileStore()
+  const { unreadCount, refreshUnreadCount } = useNotificationStore()
 
   const initials = user?.email?.charAt(0).toUpperCase() ?? '?'
 
   useEffect(() => {
-    if (user) loadAvatar(user.id)
-  }, [user, loadAvatar])
+    if (user) {
+      loadAvatar(user.id)
+      refreshUnreadCount()
+    }
+  }, [user, loadAvatar, refreshUnreadCount])
+
+  // Poll for new notifications every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshUnreadCount()
+    }, 30000)
+    return () => clearInterval(interval)
+  }, [refreshUnreadCount])
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#080B12]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -30,15 +44,25 @@ export function AppShell() {
             MatNotes
           </span>
         </Link>
-        <Link to="/profile">
-          <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-white/[0.08] text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.12]">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="" className="size-full object-cover" />
-            ) : (
-              initials
+        <div className="flex items-center gap-3">
+          <Link to="/notifications" className="relative">
+            <Bell className="size-5 text-white/50 transition-colors hover:text-white/70" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
             )}
-          </div>
-        </Link>
+          </Link>
+          <Link to="/profile">
+            <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-white/[0.08] text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.12]">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                initials
+              )}
+            </div>
+          </Link>
+        </div>
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
       </header>
 

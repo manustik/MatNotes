@@ -124,6 +124,7 @@ interface SessionFormState {
   sessionType: SessionType | null
   durationMinutes: number | null
   sparringRounds: SparringRoundInput[]
+  isShared: boolean
 }
 
 export default function NewSessionPage() {
@@ -148,6 +149,7 @@ export default function NewSessionPage() {
     sessionType: null,
     durationMinutes: null,
     sparringRounds: [],
+    isShared: false,
   })
   const [roundSheetOpen, setRoundSheetOpen] = useState(false)
   const [editingRoundIdx, setEditingRoundIdx] = useState<number | null>(null)
@@ -249,6 +251,7 @@ export default function NewSessionPage() {
         gi_type: form.giType ?? undefined,
         session_type: form.sessionType ?? undefined,
         duration_minutes: form.durationMinutes ?? undefined,
+        is_shared: form.isShared,
       })
 
       // Insert sparring rounds
@@ -724,6 +727,27 @@ export default function NewSessionPage() {
                   })}
                 </div>
               </div>
+
+              {/* Share toggle */}
+              <button
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, isShared: !f.isShared }))}
+                className="mb-4 flex w-full items-center justify-between rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4 text-left transition-colors active:bg-white/[0.06]"
+              >
+                <div>
+                  <p className="text-sm text-white/70">{t('session.shareToDiscover' as any)}</p>
+                  <p className="text-[10px] text-white/30">{t('session.shareHint' as any)}</p>
+                </div>
+                <div className={`relative h-7 w-12 rounded-full transition-colors ${
+                  form.isShared ? 'bg-emerald-500/30' : 'bg-white/[0.08]'
+                }`}>
+                  <div className={`absolute top-0.5 size-6 rounded-full transition-all ${
+                    form.isShared
+                      ? 'left-[22px] bg-emerald-400'
+                      : 'left-0.5 bg-white/30'
+                  }`} />
+                </div>
+              </button>
 
               {/* Save button */}
               <motion.button
