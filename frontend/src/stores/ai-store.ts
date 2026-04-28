@@ -81,9 +81,12 @@ export const useAiStore = create<AiState>((set) => ({
     set({ loadingSummary: true, error: null })
     try {
       const data = await apiFetch<WeeklySummary>('/ai/weekly-summary/latest')
-      set({ weeklySummary: data })
+      if (data && data.period && typeof data.sessions_count === 'number') {
+        set({ weeklySummary: data })
+      } else {
+        set({ weeklySummary: null })
+      }
     } catch (err) {
-      // If 404 or no summary, just leave it null
       set({ weeklySummary: null })
     } finally {
       set({ loadingSummary: false })

@@ -226,7 +226,7 @@ export default function HomePage() {
               >
                 <div className="space-y-3 border-t border-white/[0.04] px-4 pb-4 pt-3">
                   {/* Highlights */}
-                  {weeklySummary.highlights.length > 0 && (
+                  {weeklySummary.highlights && weeklySummary.highlights.length > 0 && (
                     <div>
                       <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/20">
                         Highlights
@@ -243,7 +243,7 @@ export default function HomePage() {
                   )}
 
                   {/* Sparring Record */}
-                  {(weeklySummary.sparring_record.wins > 0 || weeklySummary.sparring_record.losses > 0) && (
+                  {weeklySummary.sparring_record && (weeklySummary.sparring_record.wins > 0 || weeklySummary.sparring_record.losses > 0) && (
                     <div className="flex items-center gap-4">
                       <Trophy className="size-3.5 text-white/20" />
                       <div className="flex items-center gap-3 text-xs">

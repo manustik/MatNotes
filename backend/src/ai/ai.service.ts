@@ -535,10 +535,13 @@ Return ONLY valid JSON:
 
   async getLatestSummary(userId: string): Promise<WeeklySummaryResponse | null> {
     const client = this.supabaseService.getClient();
+
+    // Only get weekly summaries (have 'period' field), NOT insights (have 'type' field)
     const { data, error } = await client
       .from('ai_summaries')
       .select('content')
       .eq('user_id', userId)
+      .not('content->>period', 'is', null)
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
@@ -553,6 +556,7 @@ Return ONLY valid JSON:
       .from('ai_summaries')
       .select('created_at')
       .eq('user_id', userId)
+      .not('content->>period', 'is', null)
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
