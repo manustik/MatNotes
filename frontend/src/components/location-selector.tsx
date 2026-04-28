@@ -94,13 +94,13 @@ export function LocationSelector({ country, city, onChangeCountry, onChangeCity 
           </div>
           <div className="flex items-center gap-1">
             {country && (
-              <button
-                type="button"
+              <span
+                role="button"
                 onClick={(e) => { e.stopPropagation(); onChangeCountry(null); onChangeCity(null) }}
-                className="p-1"
+                className="cursor-pointer p-1"
               >
                 <X className="size-3 text-white/20" />
-              </button>
+              </span>
             )}
             <ChevronDown className="size-4 text-white/20" />
           </div>
@@ -161,13 +161,13 @@ export function LocationSelector({ country, city, onChangeCountry, onChangeCity 
             </div>
             <div className="flex items-center gap-1">
               {city && (
-                <button
-                  type="button"
+                <span
+                  role="button"
                   onClick={(e) => { e.stopPropagation(); onChangeCity(null) }}
-                  className="p-1"
+                  className="cursor-pointer p-1"
                 >
                   <X className="size-3 text-white/20" />
-                </button>
+                </span>
               )}
               <ChevronDown className="size-4 text-white/20" />
             </div>

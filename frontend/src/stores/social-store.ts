@@ -34,7 +34,8 @@ export const useSocialStore = create<SocialStore>((set, get) => ({
   countsMap: {},
 
   follow: async (userId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     // Optimistic update
@@ -69,7 +70,8 @@ export const useSocialStore = create<SocialStore>((set, get) => ({
   },
 
   unfollow: async (userId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     // Optimistic update

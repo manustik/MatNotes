@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/stores/auth-store'
 
 interface Comment {
   id: string
@@ -31,7 +32,8 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
   comments: {},
 
   likeSession: async (sessionId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     // Optimistic
@@ -53,7 +55,8 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
   },
 
   unlikeSession: async (sessionId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     set((s) => ({
@@ -76,7 +79,7 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
   },
 
   checkLiked: async (sessionId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = useAuthStore.getState().user
     if (!user) return
 
     const { count } = await supabase
@@ -122,7 +125,8 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
   },
 
   addComment: async (sessionId: string, content: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     const { error } = await supabase

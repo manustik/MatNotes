@@ -24,7 +24,8 @@ export const useModerationStore = create<ModerationStore>((set, get) => ({
   },
 
   blockUser: async (userId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return false
 
     const { error } = await supabase
@@ -42,7 +43,8 @@ export const useModerationStore = create<ModerationStore>((set, get) => ({
   },
 
   unblockUser: async (userId: string) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return false
 
     const { error } = await supabase
@@ -62,7 +64,8 @@ export const useModerationStore = create<ModerationStore>((set, get) => ({
   },
 
   reportContent: async (targetType, targetId, reason) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return false
 
     const { error } = await supabase

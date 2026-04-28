@@ -69,7 +69,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   },
 
   updateSocialProfile: async (updates) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return false
 
     const { error } = await supabase
