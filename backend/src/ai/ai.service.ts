@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import { SupabaseService } from '../supabase/supabase.service.js';
+import { AiUsageLoggerService } from './ai-usage-logger.service.js';
 import { AiInsightResponse } from './dto/ai-insight.dto.js';
 import { WeeklySummaryResponse } from './dto/weekly-summary.dto.js';
 import { PostSessionTipResponse } from './dto/post-session-tip.dto.js';
@@ -31,6 +32,7 @@ export class AiService {
   constructor(
     private configService: ConfigService,
     private supabaseService: SupabaseService,
+    private usageLogger: AiUsageLoggerService,
   ) {
     this.openai = new OpenAI({
       baseURL: 'https://openrouter.ai/api/v1',
@@ -374,6 +376,7 @@ Return ONLY valid JSON:
   "motivation": "personal and specific, reference their actual progress and data"
 }`;
 
+    const startedAt = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
@@ -383,6 +386,15 @@ Return ONLY valid JSON:
         ],
         temperature: 0.7,
         max_tokens: 4000,
+      });
+
+      void this.usageLogger.log({
+        userId,
+        feature: 'insights',
+        model: this.model,
+        response,
+        durationMs: Date.now() - startedAt,
+        success: true,
       });
 
       const content = response.choices[0]?.message?.content;
@@ -411,6 +423,14 @@ Return ONLY valid JSON:
 
       return parsed;
     } catch (error) {
+      void this.usageLogger.log({
+        userId,
+        feature: 'insights',
+        model: this.model,
+        durationMs: Date.now() - startedAt,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
       if (error instanceof HttpException) throw error;
       this.logger.error(`Failed to generate insights: ${error}`);
       throw new HttpException(
@@ -490,6 +510,7 @@ Return ONLY valid JSON:
 
     const prompt = `BJJ coach. Weekly summary for ${langLabel}. Period: ${periodStr}. Data: ${JSON.stringify(weekContext)}. Return ONLY valid JSON in ${langLabel}: {"period":"${periodStr}","sessions_count":${sessions.length},"total_duration_minutes":${totalDuration},"highlights":["max 3"],"areas_trained":[{"category":"x","count":0}],"sparring_record":{"wins":${wins},"losses":${losses},"draws":${draws}},"progress_notes":"1-2 sentences","next_week_plan":"1-2 sentences","coach_message":"motivational 1 sentence"}`;
 
+    const startedAt = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
@@ -501,11 +522,28 @@ Return ONLY valid JSON:
         max_tokens: 500,
       });
 
+      void this.usageLogger.log({
+        userId,
+        feature: 'weekly_summary',
+        model: this.model,
+        response,
+        durationMs: Date.now() - startedAt,
+        success: true,
+      });
+
       const content = response.choices[0]?.message?.content;
       if (!content) throw new Error('Empty response from AI');
 
       return this.parseJsonResponse<WeeklySummaryResponse>(content);
     } catch (error) {
+      void this.usageLogger.log({
+        userId,
+        feature: 'weekly_summary',
+        model: this.model,
+        durationMs: Date.now() - startedAt,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
       if (error instanceof HttpException) throw error;
       this.logger.error(`Failed to generate weekly summary: ${error}`);
       throw new HttpException(
@@ -614,6 +652,7 @@ Return ONLY valid JSON:
 
     const systemPrompt = `You are a BJJ coach. Based on this training session, give ONE specific actionable tip in 2 sentences max. Respond in ${langLabel}. Return JSON: {"tip": "your tip here"}`;
 
+    const startedAt = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
@@ -625,11 +664,28 @@ Return ONLY valid JSON:
         max_tokens: 200,
       });
 
+      void this.usageLogger.log({
+        userId,
+        feature: 'post_session_tip',
+        model: this.model,
+        response,
+        durationMs: Date.now() - startedAt,
+        success: true,
+      });
+
       const content = response.choices[0]?.message?.content;
       if (!content) throw new Error('Empty response from AI');
 
       return this.parseJsonResponse<PostSessionTipResponse>(content);
     } catch (error) {
+      void this.usageLogger.log({
+        userId,
+        feature: 'post_session_tip',
+        model: this.model,
+        durationMs: Date.now() - startedAt,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
       if (error instanceof HttpException) throw error;
       this.logger.error(`Failed to generate post-session tip: ${error}`);
       throw new HttpException(
@@ -684,6 +740,7 @@ Return ONLY valid JSON:
     // Compact but valuable prompt — strict JSON output
     const prompt = `BJJ coach. ${profile?.belt_rank || 'white'} belt. Recent: ${topTechs.slice(0,8).join(', ')}. Neglected: ${neglected.join(', ') || 'none'}. ${langLabel}. Respond with ONLY valid JSON, no text before or after: {"suggestion":"2-3 sentences: why this technique fits their game + a specific 5-min drill","category":"one of: guard/passes/sweeps/takedowns/submissions/escapes/positions/transitions","technique":"Technique Name"}`;
 
+    const startedAt = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
@@ -693,6 +750,15 @@ Return ONLY valid JSON:
         ],
         temperature: 0.8,
         max_tokens: 250,
+      });
+
+      void this.usageLogger.log({
+        userId,
+        feature: 'daily_suggestion',
+        model: this.model,
+        response,
+        durationMs: Date.now() - startedAt,
+        success: true,
       });
 
       const content = response.choices[0]?.message?.content;
@@ -705,6 +771,14 @@ Return ONLY valid JSON:
 
       return parsed;
     } catch (error) {
+      void this.usageLogger.log({
+        userId,
+        feature: 'daily_suggestion',
+        model: this.model,
+        durationMs: Date.now() - startedAt,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
       if (error instanceof HttpException) throw error;
       this.logger.error(`Failed to generate daily suggestion: ${error}`);
       throw new HttpException(
@@ -784,6 +858,7 @@ Return ONLY valid JSON:
 
     const systemPrompt = `Analyze these sparring rounds and identify 3-5 patterns. Respond in ${langLabel}. Return JSON: {"patterns": [{"title": "...", "description": "..."}]}`;
 
+    const startedAt = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: this.model,
@@ -795,11 +870,28 @@ Return ONLY valid JSON:
         max_tokens: 1500,
       });
 
+      void this.usageLogger.log({
+        userId,
+        feature: 'sparring_analysis',
+        model: this.model,
+        response,
+        durationMs: Date.now() - startedAt,
+        success: true,
+      });
+
       const content = response.choices[0]?.message?.content;
       if (!content) throw new Error('Empty response from AI');
 
       return this.parseJsonResponse<SparringAnalysisResponse>(content);
     } catch (error) {
+      void this.usageLogger.log({
+        userId,
+        feature: 'sparring_analysis',
+        model: this.model,
+        durationMs: Date.now() - startedAt,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
       if (error instanceof HttpException) throw error;
       this.logger.error(`Failed to analyze sparring: ${error}`);
       throw new HttpException(
