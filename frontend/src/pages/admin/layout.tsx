@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Users, AlertTriangle, LogOut, Menu, X, Shield } from 'lucide-react'
+import { LayoutDashboard, Users, AlertTriangle, Sparkles, LogOut, Menu, X, Shield } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 
 const NAV_ITEMS = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/users', label: 'Users', icon: Users, end: false, disabled: true },
-  { to: '/admin/reports', label: 'Reports', icon: AlertTriangle, end: false, disabled: true },
+  { to: '/admin',         label: 'Overview', icon: LayoutDashboard, end: true,  disabled: false },
+  { to: '/admin/users',   label: 'Users',    icon: Users,           end: false, disabled: false },
+  { to: '/admin/ai',      label: 'AI usage', icon: Sparkles,        end: false, disabled: false },
+  { to: '/admin/reports', label: 'Reports',  icon: AlertTriangle,   end: false, disabled: true  },
 ]
 
 export function AdminLayout() {

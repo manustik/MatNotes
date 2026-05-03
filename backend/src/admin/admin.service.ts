@@ -1,10 +1,18 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
-export interface AiUsagePeriod {
+export interface Period {
   from: string;
   to: string;
 }
+
+export type UserAction =
+  | 'ban'
+  | 'unban'
+  | 'mark_bot'
+  | 'unmark_bot'
+  | 'grant_pro'
+  | 'revoke_pro';
 
 @Injectable()
 export class AdminService {
@@ -12,37 +20,29 @@ export class AdminService {
 
   constructor(private supabaseService: SupabaseService) {}
 
-  private resolvePeriod(days: number): AiUsagePeriod {
+  private resolvePeriod(days: number): Period {
     const to = new Date();
     const from = new Date();
     from.setDate(from.getDate() - days);
     return { from: from.toISOString(), to: to.toISOString() };
   }
 
-  async getAiUsage(days: number): Promise<{
-    period: AiUsagePeriod;
-    totals: {
-      total_calls: number;
-      total_tokens: number;
-      total_cost_usd: number;
-      unique_users: number;
-    };
-    by_user: any[];
-    by_feature: any[];
-    daily: any[];
-  }> {
+  // ----------------------------------------------------------
+  // AI usage dashboard (existing)
+  // ----------------------------------------------------------
+  async getAiUsage(days: number) {
     const period = this.resolvePeriod(days);
     const client = this.supabaseService.getClient();
 
     const [byUserRes, byFeatureRes, dailyRes] = await Promise.all([
-      client.rpc('get_ai_usage_by_user', { p_from: period.from, p_to: period.to }),
+      client.rpc('get_ai_usage_by_user',    { p_from: period.from, p_to: period.to }),
       client.rpc('get_ai_usage_by_feature', { p_from: period.from, p_to: period.to }),
-      client.rpc('get_ai_usage_daily', { p_from: period.from, p_to: period.to }),
+      client.rpc('get_ai_usage_daily',      { p_from: period.from, p_to: period.to }),
     ]);
 
-    if (byUserRes.error) this.logger.error(`by_user RPC failed: ${byUserRes.error.message}`);
+    if (byUserRes.error)    this.logger.error(`by_user RPC failed: ${byUserRes.error.message}`);
     if (byFeatureRes.error) this.logger.error(`by_feature RPC failed: ${byFeatureRes.error.message}`);
-    if (dailyRes.error) this.logger.error(`daily RPC failed: ${dailyRes.error.message}`);
+    if (dailyRes.error)     this.logger.error(`daily RPC failed: ${dailyRes.error.message}`);
 
     const byUser    = byUserRes.data    ?? [];
     const byFeature = byFeatureRes.data ?? [];
@@ -65,5 +65,167 @@ export class AdminService {
       by_feature: byFeature,
       daily,
     };
+  }
+
+  // ----------------------------------------------------------
+  // Overview (new)
+  // ----------------------------------------------------------
+  async getOverview(days: number) {
+    const period = this.resolvePeriod(days);
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client.rpc('get_admin_overview', {
+      p_from: period.from,
+      p_to: period.to,
+    });
+    if (error) {
+      this.logger.error(`get_admin_overview failed: ${error.message}`);
+      throw error;
+    }
+    return data;
+  }
+
+  // ----------------------------------------------------------
+  // Users list (new)
+  // ----------------------------------------------------------
+  async listUsers(opts: {
+    search?: string;
+    tier?: 'pro' | 'trial' | 'free';
+    country?: string;
+    includeBots?: boolean;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const pageSize = Math.min(Math.max(opts.pageSize ?? 50, 1), 200);
+    const page = Math.max(opts.page ?? 1, 1);
+    const offset = (page - 1) * pageSize;
+
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client.rpc('get_admin_users', {
+      p_search: opts.search ?? null,
+      p_tier: opts.tier ?? null,
+      p_country: opts.country ?? null,
+      p_include_bots: opts.includeBots ?? false,
+      p_limit: pageSize,
+      p_offset: offset,
+    });
+
+    if (error) {
+      this.logger.error(`get_admin_users failed: ${error.message}`);
+      throw error;
+    }
+
+    const rows = data ?? [];
+    const totalCount = rows.length > 0 ? Number(rows[0].total_count) : 0;
+
+    return {
+      page,
+      pageSize,
+      totalCount,
+      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+      // Strip total_count from each row to keep payload tidy
+      users: rows.map((r: any) => {
+        const { total_count, ...rest } = r;
+        return rest;
+      }),
+    };
+  }
+
+  // ----------------------------------------------------------
+  // User detail (new)
+  // ----------------------------------------------------------
+  async getUserDetail(userId: string) {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client.rpc('get_admin_user_detail', {
+      p_user_id: userId,
+    });
+    if (error) {
+      this.logger.error(`get_admin_user_detail failed: ${error.message}`);
+      throw error;
+    }
+    if (!data || !data.profile) {
+      throw new NotFoundException('User not found');
+    }
+    return data;
+  }
+
+  // ----------------------------------------------------------
+  // User actions (new)
+  // ----------------------------------------------------------
+  async runUserAction(userId: string, action: UserAction): Promise<{ ok: true; action: UserAction }> {
+    const client = this.supabaseService.getClient();
+
+    switch (action) {
+      case 'ban': {
+        // Prevent banning admins
+        const { data: target } = await client
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', userId)
+          .single();
+        if (target?.is_admin) {
+          throw new BadRequestException('Cannot ban an admin account');
+        }
+        // Ban for ~100 years (876_000h)
+        const { error } = await client.auth.admin.updateUserById(userId, {
+          ban_duration: '876000h',
+        });
+        if (error) throw error;
+        break;
+      }
+
+      case 'unban': {
+        const { error } = await client.auth.admin.updateUserById(userId, {
+          ban_duration: 'none',
+        });
+        if (error) throw error;
+        break;
+      }
+
+      case 'mark_bot':
+      case 'unmark_bot': {
+        const { error } = await client
+          .from('profiles')
+          .update({ is_bot: action === 'mark_bot' })
+          .eq('id', userId);
+        if (error) throw error;
+        break;
+      }
+
+      case 'grant_pro': {
+        // Grant Pro indefinitely (set tier=pro, expires far in the future).
+        // The user can still cancel via Stripe portal — this is admin override.
+        const farFuture = new Date();
+        farFuture.setFullYear(farFuture.getFullYear() + 10);
+        const { error } = await client
+          .from('profiles')
+          .update({
+            subscription_tier: 'pro',
+            subscription_expires_at: farFuture.toISOString(),
+          })
+          .eq('id', userId);
+        if (error) throw error;
+        break;
+      }
+
+      case 'revoke_pro': {
+        // Revoke admin-granted Pro. Does not touch Stripe subscription —
+        // if the user has a real Stripe sub, the next webhook will set it back.
+        const { error } = await client
+          .from('profiles')
+          .update({
+            subscription_tier: 'free',
+            subscription_expires_at: null,
+          })
+          .eq('id', userId);
+        if (error) throw error;
+        break;
+      }
+
+      default:
+        throw new BadRequestException(`Unknown action: ${action}`);
+    }
+
+    this.logger.log(`Admin action '${action}' executed on user ${userId}`);
+    return { ok: true, action };
   }
 }

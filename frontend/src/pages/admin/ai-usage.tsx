@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Activity, DollarSign, Users, Hash, Loader2, AlertCircle } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { KpiCard } from './_components/kpi-card'
+import { PeriodSelector } from './_components/period-selector'
 
 interface ByUserRow {
   user_id: string
@@ -43,12 +45,6 @@ interface AiUsageResponse {
   by_feature: ByFeatureRow[]
   daily: DailyRow[]
 }
-
-const PERIODS = [
-  { label: '7 days', value: 7 },
-  { label: '30 days', value: 30 },
-  { label: '90 days', value: 90 },
-]
 
 const FEATURE_LABELS: Record<string, string> = {
   insights: 'Insights',
@@ -105,21 +101,7 @@ export default function AdminDashboardPage() {
             Token consumption and cost per user across all AI features.
           </p>
         </div>
-        <div className="flex rounded-lg border border-white/[0.08] bg-white/[0.02] p-1">
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              onClick={() => setDays(p.value)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                days === p.value
-                  ? 'bg-white/[0.08] text-white'
-                  : 'text-white/40 hover:text-white/70'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <PeriodSelector days={days} onChange={setDays} />
       </div>
 
       {error && (
@@ -318,36 +300,3 @@ export default function AdminDashboardPage() {
   )
 }
 
-function KpiCard({
-  icon: Icon,
-  label,
-  value,
-  accent,
-}: {
-  icon: typeof Activity
-  label: string
-  value: string
-  accent?: 'emerald'
-}) {
-  return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] uppercase tracking-widest text-white/40">
-          {label}
-        </span>
-        <Icon
-          className={`size-4 ${
-            accent === 'emerald' ? 'text-emerald-400' : 'text-white/30'
-          }`}
-        />
-      </div>
-      <p
-        className={`mt-2 text-xl font-bold tabular-nums md:text-2xl ${
-          accent === 'emerald' ? 'text-emerald-300' : 'text-white'
-        }`}
-      >
-        {value}
-      </p>
-    </div>
-  )
-}

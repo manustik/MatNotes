@@ -41,7 +41,10 @@ const PublicProfilePage = lazy(() => import('@/pages/user'))
 const FollowersPage = lazy(() => import('@/pages/user/followers'))
 const FollowingPage = lazy(() => import('@/pages/user/following'))
 const AdminLayout = lazy(() => import('@/pages/admin/layout').then((m) => ({ default: m.AdminLayout })))
-const AdminDashboardPage = lazy(() => import('@/pages/admin/dashboard'))
+const AdminOverviewPage = lazy(() => import('@/pages/admin/overview'))
+const AdminUsersListPage = lazy(() => import('@/pages/admin/users-list'))
+const AdminUserDetailPage = lazy(() => import('@/pages/admin/user-detail'))
+const AdminAiUsagePage = lazy(() => import('@/pages/admin/ai-usage'))
 
 function LoadingFallback() {
   return (
@@ -274,7 +277,10 @@ export default function App() {
 
           <Route element={<AdminProtectedRoute />}>
             <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminUsersListPage />} />
+              <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+              <Route path="/admin/ai" element={<AdminAiUsagePage />} />
             </Route>
           </Route>
 
