@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Heart, MessageCircle, UserPlus, Loader2, CheckCheck } from 'lucide-react'
+import { ArrowLeft, Heart, MessageCircle, UserPlus, Loader2, CheckCheck, Megaphone } from 'lucide-react'
 import { useNotificationStore } from '@/stores/notification-store'
+import { useAnnouncementStore } from '@/stores/announcement-store'
 import { useTranslation } from '@/lib/i18n'
 import { supabase } from '@/lib/supabase'
+import { apiFetch } from '@/lib/api'
 
 const ICON_MAP = {
   new_follower: UserPlus,
@@ -18,14 +20,40 @@ const COLOR_MAP = {
   comment: 'text-emerald-400',
 } as const
 
+const ANNOUNCEMENT_RING: Record<string, string> = {
+  info:    'border-sky-400/30 bg-sky-500/[0.04]',
+  success: 'border-emerald-400/30 bg-emerald-500/[0.04]',
+  warning: 'border-amber-400/30 bg-amber-500/[0.04]',
+  danger:  'border-rose-400/30 bg-rose-500/[0.04]',
+}
+
 export default function NotificationsPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { notifications, loading, unreadCount, loadNotifications, markRead, markAllRead } = useNotificationStore()
+  const announcementHistory = useAnnouncementStore((s) => s.history)
+  const loadAnnouncementHistory = useAnnouncementStore((s) => s.loadHistory)
 
   useEffect(() => {
     loadNotifications()
-  }, [loadNotifications])
+    loadAnnouncementHistory()
+  }, [loadNotifications, loadAnnouncementHistory])
+
+  const handleAnnouncementTap = async (a: typeof announcementHistory[0]) => {
+    // Mark as dismissed if not already
+    if (!a.dismissed_at) {
+      try { await apiFetch(`/announcements/${a.id}/dismiss`, { method: 'POST' }) } catch { /* ignore */ }
+    }
+    if (a.cta_url) {
+      try { await apiFetch(`/announcements/${a.id}/click`, { method: 'POST' }) } catch { /* ignore */ }
+      if (/^https?:\/\//.test(a.cta_url)) {
+        window.open(a.cta_url, '_blank', 'noopener,noreferrer')
+      } else {
+        navigate(a.cta_url)
+      }
+    }
+    loadAnnouncementHistory()
+  }
 
   const getNotificationText = (type: string, actorName: string | undefined) => {
     const name = actorName ?? t('notifications.someone' as any)
@@ -67,13 +95,54 @@ export default function NotificationsPage() {
         )}
       </div>
 
+      {/* Announcements section */}
+      {announcementHistory.length > 0 && (
+        <div className="mb-6">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/30">Anuncios</p>
+          <div className="space-y-2">
+            {announcementHistory.map((a) => (
+              <motion.button
+                key={a.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                onClick={() => handleAnnouncementTap(a)}
+                className={`flex w-full items-start gap-3 rounded-[14px] border p-3 text-left transition-colors active:opacity-80 ${
+                  ANNOUNCEMENT_RING[a.color] ?? 'border-white/[0.08] bg-white/[0.03]'
+                } ${a.dismissed_at ? 'opacity-60' : ''}`}
+              >
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-base">
+                  {a.icon || <Megaphone className="size-4 text-white/60" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-white">{a.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-white/60">{a.body}</p>
+                  {a.cta_label && a.cta_url && (
+                    <span className="mt-1.5 inline-flex text-[11px] font-semibold text-emerald-300">
+                      {a.cta_label} →
+                    </span>
+                  )}
+                </div>
+                {!a.dismissed_at && (
+                  <div className="size-2 shrink-0 rounded-full bg-blue-400" />
+                )}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Activity (likes/follows/comments) */}
+      {announcementHistory.length > 0 && notifications.length > 0 && (
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/30">Actividad</p>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-12">
           <Loader2 className="size-5 animate-spin text-white/30" />
         </div>
-      ) : notifications.length === 0 ? (
+      ) : notifications.length === 0 && announcementHistory.length === 0 ? (
         <p className="py-12 text-center text-sm text-white/30">{t('notifications.empty' as any)}</p>
-      ) : (
+      ) : notifications.length === 0 ? null : (
         <div className="space-y-2">
           {notifications.map((notification) => {
             const Icon = ICON_MAP[notification.type]

@@ -4,23 +4,30 @@ import { Bell } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useProfileStore } from '@/stores/profile-store'
 import { useNotificationStore } from '@/stores/notification-store'
+import { useAnnouncementStore } from '@/stores/announcement-store'
 import { BottomNav } from './bottom-nav'
 import { AppTour } from '../app-tour'
 import { InstallBanner } from '../install-banner'
+import { AnnouncementBanner } from '../announcement-banner'
 
 export function AppShell() {
   const user = useAuthStore((s) => s.user)
   const { avatarUrl, loadAvatar } = useProfileStore()
   const { unreadCount, refreshUnreadCount } = useNotificationStore()
+  const announcementHistory = useAnnouncementStore((s) => s.history)
+  const loadAnnouncementHistory = useAnnouncementStore((s) => s.loadHistory)
 
   const initials = user?.email?.charAt(0).toUpperCase() ?? '?'
+  const announcementUnread = announcementHistory.filter((a) => !a.dismissed_at).length
+  const totalUnread = unreadCount + announcementUnread
 
   useEffect(() => {
     if (user) {
       loadAvatar(user.id)
       refreshUnreadCount()
+      loadAnnouncementHistory()
     }
-  }, [user, loadAvatar, refreshUnreadCount])
+  }, [user, loadAvatar, refreshUnreadCount, loadAnnouncementHistory])
 
   // Poll for new notifications every 30 seconds
   useEffect(() => {
@@ -47,9 +54,9 @@ export function AppShell() {
         <div className="flex items-center gap-3">
           <Link to="/notifications" className="relative">
             <Bell className="size-5 text-white/50 transition-colors hover:text-white/70" />
-            {unreadCount > 0 && (
+            {totalUnread > 0 && (
               <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
-                {unreadCount > 9 ? '9+' : unreadCount}
+                {totalUnread > 9 ? '9+' : totalUnread}
               </span>
             )}
           </Link>
@@ -73,6 +80,7 @@ export function AppShell() {
       <BottomNav />
       <AppTour />
       <InstallBanner />
+      <AnnouncementBanner />
     </div>
   )
 }

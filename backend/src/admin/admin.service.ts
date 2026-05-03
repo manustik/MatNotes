@@ -22,6 +22,19 @@ export interface CreateDiscountCodeInput {
   expires_at?: string | null;
 }
 
+export interface CreateAnnouncementInput {
+  title: string;
+  body: string;
+  icon?: string | null;
+  color?: 'info' | 'success' | 'warning' | 'danger';
+  cta_label?: string | null;
+  cta_url?: string | null;
+  target_tier?: 'all' | 'free' | 'pro' | 'trial';
+  target_country?: string | null;
+  target_user_id?: string | null;
+  expires_at?: string | null;
+}
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -418,5 +431,94 @@ export class AdminService {
       ...r,
       user: byId.get(r.user_id) || null,
     }));
+  }
+
+  // ----------------------------------------------------------
+  // Announcements
+  // ----------------------------------------------------------
+  async listAnnouncements() {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('announcements')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  }
+
+  async createAnnouncement(adminUserId: string, input: CreateAnnouncementInput) {
+    if (!input.title?.trim() || input.title.length > 120) {
+      throw new BadRequestException('El título es obligatorio (máx 120 caracteres).');
+    }
+    if (!input.body?.trim() || input.body.length > 500) {
+      throw new BadRequestException('El cuerpo es obligatorio (máx 500 caracteres).');
+    }
+    const color = input.color ?? 'info';
+    if (!['info', 'success', 'warning', 'danger'].includes(color)) {
+      throw new BadRequestException('Color no válido.');
+    }
+    const tier = input.target_tier ?? 'all';
+    if (!['all', 'free', 'pro', 'trial'].includes(tier)) {
+      throw new BadRequestException('target_tier no válido.');
+    }
+    if (input.expires_at && Number.isNaN(Date.parse(input.expires_at))) {
+      throw new BadRequestException('Fecha de expiración no válida.');
+    }
+    if (input.icon && input.icon.length > 8) {
+      throw new BadRequestException('El icono debe ser corto (máx 8 caracteres, idealmente 1 emoji).');
+    }
+
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('announcements')
+      .insert({
+        title: input.title.trim(),
+        body: input.body.trim(),
+        icon: input.icon?.trim() || null,
+        color,
+        cta_label: input.cta_label?.trim() || null,
+        cta_url: input.cta_url?.trim() || null,
+        target_tier: tier,
+        target_country: input.target_country?.trim() || null,
+        target_user_id: input.target_user_id || null,
+        expires_at: input.expires_at || null,
+        is_active: true,
+        created_by: adminUserId,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async setAnnouncementActive(id: string, isActive: boolean) {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('announcements')
+      .update({ is_active: isActive })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    if (!data) throw new NotFoundException('Anuncio no encontrado.');
+    return data;
+  }
+
+  async deleteAnnouncement(id: string) {
+    const { error } = await this.supabaseService
+      .getClient()
+      .from('announcements')
+      .delete()
+      .eq('id', id);
+    if (error) throw error;
+    return { ok: true };
+  }
+
+  async getAnnouncementStats(id: string) {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .rpc('get_announcement_stats', { p_announcement_id: id });
+    if (error) throw error;
+    return data;
   }
 }

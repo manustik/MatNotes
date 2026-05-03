@@ -47,6 +47,7 @@ const AdminUserDetailPage = lazy(() => import('@/pages/admin/user-detail'))
 const AdminAiUsagePage = lazy(() => import('@/pages/admin/ai-usage'))
 const AdminCodesPage = lazy(() => import('@/pages/admin/codes'))
 const AdminReferralsPage = lazy(() => import('@/pages/admin/referrals'))
+const AdminAnnouncementsPage = lazy(() => import('@/pages/admin/announcements'))
 
 function LoadingFallback() {
   return (
@@ -285,6 +286,7 @@ export default function App() {
               <Route path="/admin/ai" element={<AdminAiUsagePage />} />
               <Route path="/admin/codes" element={<AdminCodesPage />} />
               <Route path="/admin/referrals" element={<AdminReferralsPage />} />
+              <Route path="/admin/announcements" element={<AdminAnnouncementsPage />} />
             </Route>
           </Route>
 
