@@ -57,17 +57,23 @@ function ProtectedRoute() {
   const [onboardingChecked, setOnboardingChecked] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showUsernameSetup, setShowUsernameSetup] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [shouldTour, setShouldTour] = useState(false)
 
   useEffect(() => {
     if (!user || loading) return
     supabase
       .from('profiles')
-      .select('onboarding_completed, username')
+      .select('onboarding_completed, username, is_admin')
       .eq('id', user.id)
       .single()
       .then(({ data, error }) => {
         if (error) {
+          setOnboardingChecked(true)
+          return
+        }
+        if (data?.is_admin === true) {
+          setIsAdmin(true)
           setOnboardingChecked(true)
           return
         }
@@ -133,6 +139,11 @@ function ProtectedRoute() {
     )
   }
 
+  // Admin accounts can ONLY access /admin — kick them out of the regular app.
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />
+  }
+
   if (showOnboarding) {
     return (
       <Suspense fallback={<LoadingFallback />}>
@@ -153,9 +164,27 @@ function ProtectedRoute() {
 }
 
 function PublicRoute() {
-  const { isAuthenticated, loading } = useAuthStore()
+  const { isAuthenticated, loading, user } = useAuthStore()
+  const [roleChecked, setRoleChecked] = useState(false)
+  const [redirectTo, setRedirectTo] = useState<string>('/home')
 
-  if (loading) {
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setRoleChecked(false)
+      return
+    }
+    supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        setRedirectTo(data?.is_admin === true ? '/admin' : '/home')
+        setRoleChecked(true)
+      })
+  }, [isAuthenticated, user])
+
+  if (loading || (isAuthenticated && !roleChecked)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
         <Loader2 className="size-6 animate-spin text-white/40" />
@@ -164,7 +193,7 @@ function PublicRoute() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/home" replace />
+    return <Navigate to={redirectTo} replace />
   }
 
   return <Outlet />
