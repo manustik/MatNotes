@@ -77,5 +77,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async () => {
     await supabase.auth.signOut()
     set({ user: null, session: null, isAuthenticated: false })
+    // Hard reload so every Zustand store and cached image is wiped.
+    // Otherwise the next user briefly sees the previous user's avatar
+    // and stale profile/subscription data.
+    if (typeof window !== 'undefined') {
+      window.location.href = '/auth/login'
+    }
   },
 }))
