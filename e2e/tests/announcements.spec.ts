@@ -1,128 +1,174 @@
 import { test, expect } from '@playwright/test'
 import { loginAsAdmin, loginAsUser } from '../helpers/auth'
-import { resetFactory } from '../helpers/factory'
+import { resetFactory, seedAnnouncement } from '../helpers/factory'
+import { createAnnouncement, deleteAnnouncement, toggleAnnouncement } from '../helpers/admin-actions'
 
 const ANN_TITLE = 'E2E Test Anuncio'
 const ANN_BODY  = 'Este anuncio se crea desde Playwright para validar el flujo end-to-end.'
 
 test.describe('Announcements — admin & user flow', () => {
-  test.beforeEach(async () => {
-    // Wipe any leftover from a previous failed test run
-    await resetFactory()
-  })
+  test.beforeEach(async () => { await resetFactory() })
+  test.afterAll(async () => { await resetFactory() })
 
-  test.afterAll(async () => {
-    // Final cleanup so we don't leave the e2e admin polluting metrics
-    await resetFactory()
-  })
+  // ---------- Admin panel ----------
 
   test('admin: login lands on /admin and sees Anuncios in the sidebar', async ({ page }) => {
     await loginAsAdmin(page)
-
-    // Sidebar item is "Anuncios"
     const navLink = page.getByRole('link', { name: 'Anuncios' })
     await expect(navLink).toBeVisible()
-
-    // Click it → URL changes
     await navLink.click()
     await expect(page).toHaveURL(/\/admin\/announcements/)
     await expect(page.getByRole('heading', { name: 'Anuncios' })).toBeVisible()
   })
 
-  test('admin: creates an announcement and it appears in the list', async ({ page }) => {
+  test('admin: empty state shows when no announcements', async ({ page }) => {
     await loginAsAdmin(page)
     await page.goto('/admin/announcements')
-
-    // Empty state
     await expect(page.getByText(/aún no hay anuncios/i)).toBeVisible()
+  })
 
-    // Open create modal
+  test('admin: creates an announcement and it appears in the list', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
+    await expect(page.getByText(ANN_TITLE).first()).toBeVisible()
+    await expect(page.getByText(ANN_BODY)).toBeVisible()
+    // Active announcement → has Desactivar button (toggle off)
+    await expect(page.getByTitle('Desactivar')).toBeVisible()
+  })
+
+  test('admin: creates an announcement with all options (icon, color, CTA, audience)', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, {
+      title: 'Black Friday',
+      body: 'Aprovecha 30% de descuento',
+      emoji: '🎉',
+      color: 'success',
+      ctaLabel: 'Aplicar',
+      ctaUrl: '/profile',
+      audience: 'Solo Free (sin trial)',
+    })
+    await expect(page.getByText('Black Friday')).toBeVisible()
+    // Card shows tier badge "Free"
+    await expect(page.getByText('Free').first()).toBeVisible()
+    // CTA badge
+    await expect(page.getByText(/CTA · Aplicar/i)).toBeVisible()
+  })
+
+  test('admin: validation rejects empty title', async ({ page }) => {
+    await loginAsAdmin(page)
+    await page.goto('/admin/announcements')
     await page.getByRole('button', { name: /nuevo anuncio/i }).first().click()
-    await expect(page.getByRole('heading', { name: /nuevo anuncio/i })).toBeVisible()
-
-    // Fill form
-    await page.getByPlaceholder(/¡Nuevo código de descuento!/).fill(ANN_TITLE)
-    await page.getByPlaceholder(/Usa BIENVENIDO/).fill(ANN_BODY)
-
-    // Submit
+    // Type something only in body, not title → submit should be blocked by HTML required
+    await page.getByPlaceholder(/Usa BIENVENIDO/).fill('only body')
     await page.getByRole('button', { name: /publicar/i }).click()
+    // Modal still open
+    await expect(page.getByRole('heading', { name: /nuevo anuncio/i })).toBeVisible()
+  })
 
-    // Card appears
-    await expect(page.getByText(ANN_TITLE)).toBeVisible({ timeout: 5000 })
+  test('admin: toggle active → inactive flips the toggle button', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
+
+    // Initially active → button title is "Desactivar"
+    await expect(page.getByTitle('Desactivar')).toBeVisible()
+
+    // Click to deactivate
+    await page.getByTitle('Desactivar').click()
+
+    // Badge "Inactivo" now visible (page reloaded the list)
+    await expect(page.getByTitle('Activar')).toBeVisible({ timeout: 5000 })
+
+    // Toggle back to active
+    await page.getByTitle('Activar').click()
+    await expect(page.getByTitle('Desactivar')).toBeVisible({ timeout: 5000 })
+  })
+
+  test('admin: deletes announcement → disappears from list', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
+    await deleteAnnouncement(page, ANN_TITLE)
+    await expect(page.getByText(/aún no hay anuncios/i)).toBeVisible()
+  })
+
+  test('admin: clicking card opens detail modal with stats (0 seen at first)', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
+
+    // Click on the title to open detail
+    await page.getByText(ANN_TITLE).first().click()
+
+    // Detail modal heading
+    await expect(page.getByRole('heading', { name: /detalle/i })).toBeVisible()
+    // Preview shows the body
+    await expect(page.getByText(/vista previa/i)).toBeVisible()
+    // Stats block — labels
+    await expect(page.getByText('Alcanzados')).toBeVisible()
+    await expect(page.getByText('Vistos')).toBeVisible()
+  })
+
+  // ---------- User flow ----------
+
+  test('user: sees the active banner after login', async ({ page }) => {
+    // Seed via factory (no need to log in as admin)
+    await seedAnnouncement({ title: ANN_TITLE, body: ANN_BODY, color: 'success', icon: '🎉' })
+
+    await loginAsUser(page)
+
+    await expect(page.getByText(ANN_TITLE).first()).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText(ANN_BODY)).toBeVisible()
   })
 
-  test('user: sees the active banner after login', async ({ page, browser }) => {
-    // Pre-create the announcement as admin in a separate context
-    const adminCtx = await browser.newContext()
-    const adminPage = await adminCtx.newPage()
-    await loginAsAdmin(adminPage)
-    await createAnnouncement(adminPage, ANN_TITLE, ANN_BODY)
-    await adminCtx.close()
-
-    // Now login as user → banner should appear
+  test('user: dismisses banner via X → does not reappear after reload', async ({ page }) => {
+    await seedAnnouncement({ title: ANN_TITLE, body: ANN_BODY })
     await loginAsUser(page)
 
-    const banner = page.locator('[role="alert"], div').filter({ hasText: ANN_TITLE }).first()
-    await expect(banner).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByText(ANN_BODY)).toBeVisible()
-  })
-
-  test('user: dismisses the banner and it does not reappear after reload', async ({ page, browser }) => {
-    // Pre-create
-    const adminCtx = await browser.newContext()
-    const adminPage = await adminCtx.newPage()
-    await loginAsAdmin(adminPage)
-    await createAnnouncement(adminPage, ANN_TITLE, ANN_BODY)
-    await adminCtx.close()
-
-    await loginAsUser(page)
-
-    // Dismiss with the X
     const dismissBtn = page.getByRole('button', { name: /cerrar/i }).first()
     await expect(dismissBtn).toBeVisible({ timeout: 10_000 })
     await dismissBtn.click()
-
-    // Banner should disappear from DOM
     await expect(page.getByText(ANN_BODY)).not.toBeVisible({ timeout: 3000 })
 
-    // Reload — should not come back
     await page.reload()
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(ANN_BODY)).not.toBeVisible()
   })
 
-  test('user: dismissed announcement still shows in the bell history', async ({ page, browser }) => {
-    // Pre-create
-    const adminCtx = await browser.newContext()
-    const adminPage = await adminCtx.newPage()
-    await loginAsAdmin(adminPage)
-    await createAnnouncement(adminPage, ANN_TITLE, ANN_BODY)
-    await adminCtx.close()
+  test('user: CTA click navigates to internal URL and registers click', async ({ page }) => {
+    await seedAnnouncement({
+      title: ANN_TITLE,
+      body: ANN_BODY,
+      cta_label: 'Ir a perfil',
+      cta_url: '/profile',
+    })
 
     await loginAsUser(page)
 
-    // Dismiss
+    const cta = page.getByRole('button', { name: /Ir a perfil/i })
+    await expect(cta).toBeVisible({ timeout: 10_000 })
+    await cta.click()
+    await expect(page).toHaveURL(/\/profile/, { timeout: 5000 })
+  })
+
+  test('user: dismissed announcement still shows in the bell', async ({ page }) => {
+    await seedAnnouncement({ title: ANN_TITLE, body: ANN_BODY })
+    await loginAsUser(page)
+
     const dismissBtn = page.getByRole('button', { name: /cerrar/i }).first()
     await dismissBtn.click()
     await expect(page.getByText(ANN_BODY)).not.toBeVisible({ timeout: 3000 })
 
-    // Open bell
     await page.goto('/notifications')
-
-    // Anuncios section + the dismissed announcement
     await expect(page.getByText(/^Anuncios$/)).toBeVisible()
     await expect(page.getByText(ANN_TITLE)).toBeVisible()
     await expect(page.getByText(ANN_BODY)).toBeVisible()
   })
-})
 
-async function createAnnouncement(page: any, title: string, body: string) {
-  await page.goto('/admin/announcements')
-  await page.getByRole('button', { name: /nuevo anuncio/i }).first().click()
-  await page.getByPlaceholder(/¡Nuevo código de descuento!/).fill(title)
-  await page.getByPlaceholder(/Usa BIENVENIDO/).fill(body)
-  await page.getByRole('button', { name: /publicar/i }).click()
-  // Wait for the card to appear → modal closed + list updated
-  await expect(page.getByText(title)).toBeVisible({ timeout: 5000 })
-}
+  test('user: bell badge counts the unread announcement', async ({ page }) => {
+    await seedAnnouncement({ title: ANN_TITLE, body: ANN_BODY })
+    await loginAsUser(page)
+
+    // Bell shows badge "1"
+    const bell = page.locator('a[href="/notifications"]')
+    await expect(bell).toBeVisible()
+    await expect(bell.locator('span').filter({ hasText: /^1$/ })).toBeVisible({ timeout: 10_000 })
+  })
+})

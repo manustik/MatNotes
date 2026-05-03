@@ -99,4 +99,62 @@ export class TestFactoryService {
 
     return { ok: true, stats };
   }
+
+  /**
+   * Create an announcement directly via service_role bypassing the admin
+   * controller's validation (e.g. to seed an expired announcement which
+   * the UI form rejects).
+   */
+  async createAnnouncement(input: {
+    title: string;
+    body: string;
+    target_tier?: 'all' | 'free' | 'pro' | 'trial';
+    target_country?: string | null;
+    expires_at?: string | null;
+    is_active?: boolean;
+    icon?: string | null;
+    color?: 'info' | 'success' | 'warning' | 'danger';
+    cta_label?: string | null;
+    cta_url?: string | null;
+  }) {
+    const { data, error } = await this.supabase.getClient()
+      .from('announcements')
+      .insert({
+        title: input.title,
+        body: input.body,
+        target_tier: input.target_tier ?? 'all',
+        target_country: input.target_country ?? null,
+        expires_at: input.expires_at ?? null,
+        is_active: input.is_active ?? true,
+        icon: input.icon ?? null,
+        color: input.color ?? 'info',
+        cta_label: input.cta_label ?? null,
+        cta_url: input.cta_url ?? null,
+        created_by: E2E_ADMIN_ID,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Set the regular e2e user's profile attributes for targeting tests
+   * (e.g. set country='ES' to test country-targeted announcements).
+   */
+  async setUserProfile(input: { country?: string | null; trial_active?: boolean }) {
+    const update: Record<string, any> = {};
+    if (input.country !== undefined) update.country = input.country;
+    if (input.trial_active !== undefined) {
+      update.trial_ends_at = input.trial_active
+        ? new Date(Date.now() + 3 * 86400000).toISOString()
+        : null;
+    }
+    const { error } = await this.supabase.getClient()
+      .from('profiles')
+      .update(update)
+      .eq('id', E2E_USER_ID);
+    if (error) throw error;
+    return { ok: true };
+  }
 }

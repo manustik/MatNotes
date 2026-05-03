@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import { config as loadEnv } from 'dotenv'
+import { resolve } from 'path'
+
+// Auto-load E2E_FACTORY_SECRET from backend/.env so the user doesn't
+// have to export it before each `npm run e2e` / `e2e:ui` run.
+loadEnv({ path: resolve(__dirname, 'backend/.env') })
 
 const FRONTEND_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173'
 
