@@ -16,7 +16,7 @@ import { AuthGuard } from '../auth/auth.guard.js';
 import { User } from '../auth/user.decorator.js';
 import { AdminGuard } from './admin.guard.js';
 import { AdminService, UserAction } from './admin.service.js';
-import type { CreateDiscountCodeInput } from './admin.service.js';
+import type { CreateDiscountCodeInput, CreateAnnouncementInput } from './admin.service.js';
 
 const VALID_ACTIONS: UserAction[] = ['ban', 'unban', 'mark_bot', 'unmark_bot', 'grant_pro', 'revoke_pro'];
 const VALID_TIERS = ['pro', 'trial', 'free'] as const;
@@ -146,5 +146,41 @@ export class AdminController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
     return this.adminService.listReferrals(limit);
+  }
+
+  // -- Announcements ----------------------------------------------------
+
+  @Get('announcements')
+  async listAnnouncements() {
+    return this.adminService.listAnnouncements();
+  }
+
+  @Post('announcements')
+  async createAnnouncement(
+    @User() admin: { id: string },
+    @Body() body: CreateAnnouncementInput,
+  ) {
+    return this.adminService.createAnnouncement(admin.id, body);
+  }
+
+  @Patch('announcements/:id')
+  async toggleAnnouncement(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: { is_active?: boolean },
+  ) {
+    if (typeof body?.is_active !== 'boolean') {
+      throw new BadRequestException('is_active boolean required');
+    }
+    return this.adminService.setAnnouncementActive(id, body.is_active);
+  }
+
+  @Delete('announcements/:id')
+  async deleteAnnouncement(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.adminService.deleteAnnouncement(id);
+  }
+
+  @Get('announcements/:id/stats')
+  async getAnnouncementStats(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.adminService.getAnnouncementStats(id);
   }
 }
