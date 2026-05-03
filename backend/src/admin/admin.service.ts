@@ -312,6 +312,89 @@ export class AdminService {
     return { ok: true };
   }
 
+  // ----------------------------------------------------------
+  // Referral settings (app_settings.referral_settings)
+  // ----------------------------------------------------------
+  async getReferralSettings() {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('app_settings')
+      .select('value, updated_at, updated_by')
+      .eq('key', 'referral_settings')
+      .maybeSingle();
+    if (error) throw error;
+    const value = data?.value ?? { trigger: 'on_signup', referrer_reward_days: 30, referee_reward_days: 30 };
+    return { ...value, updated_at: data?.updated_at, updated_by: data?.updated_by };
+  }
+
+  async updateReferralSettings(adminUserId: string, input: {
+    trigger?: 'on_signup' | 'on_pro_upgrade';
+    referrer_reward_days?: number;
+    referee_reward_days?: number;
+  }) {
+    if (input.trigger && !['on_signup', 'on_pro_upgrade'].includes(input.trigger)) {
+      throw new BadRequestException('trigger debe ser on_signup o on_pro_upgrade');
+    }
+    if (input.referrer_reward_days != null && (!Number.isInteger(input.referrer_reward_days) || input.referrer_reward_days < 0 || input.referrer_reward_days > 3650)) {
+      throw new BadRequestException('referrer_reward_days debe estar entre 0 y 3650');
+    }
+    if (input.referee_reward_days != null && (!Number.isInteger(input.referee_reward_days) || input.referee_reward_days < 0 || input.referee_reward_days > 3650)) {
+      throw new BadRequestException('referee_reward_days debe estar entre 0 y 3650');
+    }
+
+    const current = await this.getReferralSettings();
+    const next = {
+      trigger:              input.trigger              ?? current.trigger,
+      referrer_reward_days: input.referrer_reward_days ?? current.referrer_reward_days,
+      referee_reward_days:  input.referee_reward_days  ?? current.referee_reward_days,
+    };
+
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('app_settings')
+      .upsert({
+        key: 'referral_settings',
+        value: next,
+        description: 'Settings for the referral program',
+        updated_at: new Date().toISOString(),
+        updated_by: adminUserId,
+      }, { onConflict: 'key' })
+      .select()
+      .single();
+    if (error) throw error;
+    return { ...next, updated_at: data?.updated_at, updated_by: data?.updated_by };
+  }
+
+  async getReferralStats() {
+    const { data, error } = await this.supabaseService.getClient().rpc('get_referral_stats');
+    if (error) throw error;
+    return data;
+  }
+
+  async listReferrals(limit = 100) {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('referrals')
+      .select('id, referrer_id, referee_id, referral_code_used, status, referrer_reward_days, referee_reward_days, created_at, rewarded_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    if (!data || data.length === 0) return [];
+
+    const ids = Array.from(new Set([...data.map((r) => r.referrer_id), ...data.map((r) => r.referee_id)]));
+    const { data: profiles } = await client
+      .from('profiles')
+      .select('id, display_name, username')
+      .in('id', ids);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+    return data.map((r) => ({
+      ...r,
+      referrer: byId.get(r.referrer_id) || null,
+      referee:  byId.get(r.referee_id)  || null,
+    }));
+  }
+
   async getCodeRedemptions(codeId: string) {
     const client = this.supabaseService.getClient();
     const { data, error } = await client

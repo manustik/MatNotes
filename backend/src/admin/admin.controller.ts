@@ -116,4 +116,35 @@ export class AdminController {
   async listCodeRedemptions(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.adminService.getCodeRedemptions(id);
   }
+
+  // -- Referrals --------------------------------------------------------
+
+  @Get('referral-settings')
+  async getReferralSettings() {
+    return this.adminService.getReferralSettings();
+  }
+
+  @Patch('referral-settings')
+  async updateReferralSettings(
+    @User() admin: { id: string },
+    @Body() body: {
+      trigger?: 'on_signup' | 'on_pro_upgrade';
+      referrer_reward_days?: number;
+      referee_reward_days?: number;
+    },
+  ) {
+    return this.adminService.updateReferralSettings(admin.id, body || {});
+  }
+
+  @Get('referrals/stats')
+  async getReferralStats() {
+    return this.adminService.getReferralStats();
+  }
+
+  @Get('referrals')
+  async listReferrals(
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+  ) {
+    return this.adminService.listReferrals(limit);
+  }
 }

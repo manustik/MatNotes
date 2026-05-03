@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   LogOut, Minus, Plus, Loader2, Moon, Globe, Camera, Crown,
   Brain, Scale, Trophy, Target, Timer, ChevronRight, MapPin,
-  Eye, EyeOff, X, Trash2, Ticket, Check,
+  Eye, EyeOff, X, Trash2, Ticket, Check, Gift, Copy, Share2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -572,6 +572,9 @@ export default function ProfilePage() {
               </div>
             </section>
 
+            {/* My referral code */}
+            <MyReferralSection />
+
             {/* Redeem code */}
             <RedeemCodeSection />
 
@@ -970,5 +973,132 @@ function RedeemCodeSection() {
         )}
       </div>
     </section>
+  )
+}
+
+interface MyReferralSummary {
+  referral_code: string | null
+  invited_count: number
+  rewarded_count: number
+  pending_count: number
+  days_earned: number
+  was_referred_by: {
+    username: string | null
+    display_name: string | null
+    status: string
+    days_received: number | null
+  } | null
+}
+
+function MyReferralSection() {
+  const [summary, setSummary] = useState<MyReferralSummary | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    apiFetch<MyReferralSummary>('/codes/my-referral')
+      .then(setSummary)
+      .catch(() => setSummary(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return (
+      <section className="mb-6">
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+          <Loader2 className="mx-auto size-4 animate-spin text-white/30" />
+        </div>
+      </section>
+    )
+  }
+
+  if (!summary || !summary.referral_code) return null
+
+  const code = summary.referral_code
+  const shareUrl = `${window.location.origin}/auth/register?ref=${code}`
+  const shareText = `Únete a MatNotes con mi código ${code} y consigue días Pro gratis: ${shareUrl}`
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code)
+    setCopied(true)
+    toast.success('Código copiado')
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ text: shareText }) } catch { /* user cancelled */ }
+    } else {
+      navigator.clipboard.writeText(shareText)
+      toast.success('Enlace copiado al portapapeles')
+    }
+  }
+
+  return (
+    <section className="mb-6">
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+        Invita amigos
+      </p>
+      <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
+            <Gift className="size-5 text-amber-400" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-white">Tu código de referido</p>
+            <p className="text-xs text-white/40">Compártelo y ambos ganaréis días Pro gratis.</p>
+          </div>
+        </div>
+
+        {/* Code box */}
+        <div className="flex items-stretch gap-2">
+          <div className="flex flex-1 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-500/[0.06] py-3 font-mono text-lg font-bold tracking-widest text-amber-300">
+            {code}
+          </div>
+          <button
+            onClick={handleCopy}
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.02] text-white/70 transition-colors active:bg-white/[0.06]"
+            title="Copiar"
+          >
+            {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />}
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.02] text-white/70 transition-colors active:bg-white/[0.06]"
+            title="Compartir"
+          >
+            <Share2 className="size-4" />
+          </button>
+        </div>
+
+        {/* Stats */}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <Stat label="Invitados" value={summary.invited_count} />
+          <Stat label="Pagados" value={summary.rewarded_count} accent="emerald" />
+          <Stat label="Días ganados" value={summary.days_earned} accent="amber" />
+        </div>
+
+        {summary.was_referred_by && (
+          <p className="mt-3 text-[11px] text-white/40">
+            Te invitó <span className="text-white/70">@{summary.was_referred_by.username || '—'}</span>
+            {summary.was_referred_by.status === 'rewarded' && summary.was_referred_by.days_received
+              ? ` · recibiste ${summary.was_referred_by.days_received} días Pro`
+              : summary.was_referred_by.status === 'pending'
+                ? ' · pendiente de Pro'
+                : ''}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Stat({ label, value, accent }: { label: string; value: number; accent?: 'emerald' | 'amber' }) {
+  const cls = accent === 'emerald' ? 'text-emerald-300' : accent === 'amber' ? 'text-amber-300' : 'text-white'
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5 text-center">
+      <p className={`text-base font-bold tabular-nums ${cls}`}>{value}</p>
+      <p className="text-[10px] uppercase tracking-wider text-white/40">{label}</p>
+    </div>
   )
 }

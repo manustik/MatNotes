@@ -7,20 +7,38 @@ import {
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
-export interface RedeemResult {
+export type RedeemKind = 'discount' | 'referral';
+
+export interface RedeemDiscountResult {
   ok: true;
+  kind: 'discount';
   granted_days: number;
   new_expires_at: string;
   was_pro: boolean;
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  not_found:    'El código no existe.',
+export interface RedeemReferralResult {
+  ok: true;
+  kind: 'referral';
+  status: 'pending' | 'rewarded';
+  referrer_username: string | null;
+  granted_days?: number;
+}
+
+export type RedeemResult = RedeemDiscountResult | RedeemReferralResult;
+
+const DISCOUNT_ERRORS: Record<string, string> = {
   inactive:     'El código está desactivado.',
   expired:      'El código ha expirado.',
   exhausted:    'El código ha alcanzado el límite de usos.',
   already_used: 'Ya has canjeado este código.',
   invalid_user: 'Sesión no válida.',
+};
+
+const REFERRAL_ERRORS: Record<string, string> = {
+  self_referral: 'No puedes usar tu propio código de referido.',
+  already_used:  'Ya has usado un código de referido.',
+  invalid_user:  'Sesión no válida.',
 };
 
 @Injectable()
@@ -30,9 +48,9 @@ export class CodesService {
   constructor(private readonly supabase: SupabaseService) {}
 
   /**
-   * Redeems a discount code for the given user. Validation happens inside
-   * the SQL RPC (atomic + race-safe). The backend trusts the userId because
-   * AuthGuard already verified the JWT before this is called.
+   * Tries to redeem the code as a discount code first. If the discount
+   * RPC returns 'not_found', tries it as a referral code. This lets the
+   * user paste either kind into the same input.
    */
   async redeem(userId: string, rawCode: string): Promise<RedeemResult> {
     const code = (rawCode || '').trim().toUpperCase();
@@ -40,28 +58,67 @@ export class CodesService {
       throw new BadRequestException('Código no válido.');
     }
 
-    const { data, error } = await this.supabase.getClient().rpc('redeem_discount_code', {
+    const client = this.supabase.getClient();
+
+    // 1) try as discount
+    const { data: discount, error: discountErr } = await client.rpc('redeem_discount_code', {
       p_code: code,
       p_user_id: userId,
     });
 
-    if (error) {
-      this.logger.error(`redeem_discount_code RPC error: ${error.message}`);
+    if (discountErr) {
+      this.logger.error(`redeem_discount_code RPC error: ${discountErr.message}`);
       throw new BadRequestException('No se pudo canjear el código.');
     }
 
-    if (!data || typeof data !== 'object') {
-      throw new BadRequestException('Respuesta inesperada del servidor.');
+    if (discount?.ok === true) {
+      return { kind: 'discount', ...discount } as RedeemDiscountResult;
     }
 
-    if (data.ok !== true) {
-      const reason = String(data.error || 'unknown');
-      const message = ERROR_MESSAGES[reason] || 'No se pudo canjear el código.';
-      if (reason === 'already_used') throw new ConflictException(message);
-      if (reason === 'not_found')    throw new NotFoundException(message);
+    // discount returned ok=false. If the reason is something other than
+    // 'not_found', this code is unambiguously a (failed) discount — bail.
+    if (discount && discount.error && discount.error !== 'not_found') {
+      const message = DISCOUNT_ERRORS[discount.error] || 'No se pudo canjear el código.';
+      if (discount.error === 'already_used') throw new ConflictException(message);
       throw new BadRequestException(message);
     }
 
-    return data as RedeemResult;
+    // 2) not_found as discount → try as referral
+    const { data: referral, error: referralErr } = await client.rpc('apply_referral_code', {
+      p_code: code,
+      p_user_id: userId,
+    });
+
+    if (referralErr) {
+      this.logger.error(`apply_referral_code RPC error: ${referralErr.message}`);
+      throw new BadRequestException('No se pudo canjear el código.');
+    }
+
+    if (referral?.ok === true) {
+      return { kind: 'referral', ...referral } as RedeemReferralResult;
+    }
+
+    if (referral?.error === 'not_found') {
+      throw new NotFoundException('El código no existe.');
+    }
+
+    const reason = String(referral?.error || 'unknown');
+    const message = REFERRAL_ERRORS[reason] || 'No se pudo canjear el código.';
+    if (reason === 'already_used') throw new ConflictException(message);
+    throw new BadRequestException(message);
+  }
+
+  /**
+   * Returns the calling user's referral summary (their code + stats).
+   */
+  async getMyReferralSummary(userId: string) {
+    const { data, error } = await this.supabase.getClient().rpc('get_my_referral_summary', {
+      p_user_id: userId,
+    });
+    if (error) {
+      this.logger.error(`get_my_referral_summary RPC error: ${error.message}`);
+      throw new BadRequestException('No se pudo obtener el resumen de referidos.');
+    }
+    return data;
   }
 }
