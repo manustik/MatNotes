@@ -39,7 +39,11 @@ export async function createAnnouncement(page: Page, opts: CreateAnnouncementOpt
     await page.getByPlaceholder('Aplicar ahora').fill(opts.ctaLabel)
   }
   if (opts.ctaUrl) {
-    await page.getByPlaceholder('/profile').fill(opts.ctaUrl)
+    // The CTA destination is now a SearchableSelect. Open it, switch to
+    // "URL personalizada" mode and type the value.
+    await page.getByRole('button', { name: 'Selecciona destino' }).click()
+    await page.getByRole('button', { name: /URL personalizada/i }).click()
+    await page.getByPlaceholder(/https:\/\/… o \/ruta-personalizada/).fill(opts.ctaUrl)
   }
   if (opts.audience) {
     await page.locator('select').filter({ hasText: 'Todos los usuarios' }).selectOption({ label: opts.audience })

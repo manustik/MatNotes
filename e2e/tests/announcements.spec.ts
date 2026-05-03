@@ -224,7 +224,9 @@ test.describe('Announcements — admin & user flow', () => {
     const titleInput = page.getByPlaceholder(/¡Nuevo código de descuento!/)
     await titleInput.fill('E2E Test Anuncio EDITADO')
     await page.getByPlaceholder('Aplicar ahora').fill('Ir ahora')
-    await page.getByPlaceholder('/profile').fill('/profile?tab=settings')
+    // Pick a preset destination from the new searchable select
+    await page.getByRole('button', { name: /selecciona destino/i }).click()
+    await page.getByRole('button', { name: 'Mis ajustes' }).click()
 
     // Save
     await page.getByRole('button', { name: /guardar cambios/i }).click()
@@ -233,6 +235,29 @@ test.describe('Announcements — admin & user flow', () => {
     await expect(page.getByText('E2E Test Anuncio EDITADO').first()).toBeVisible({ timeout: 5000 })
     // CTA badge appears
     await expect(page.getByText(/CTA · Ir ahora/i)).toBeVisible()
+  })
+
+  test('admin: CTA destination select shows presets and country select filters', async ({ page }) => {
+    await loginAsAdmin(page)
+    await page.goto('/admin/announcements')
+    await page.getByRole('button', { name: /nuevo anuncio/i }).first().click()
+
+    // Open the CTA destination select
+    await page.getByRole('button', { name: /selecciona destino/i }).click()
+    // Search "ajustes" → only "Mis ajustes" matches
+    await page.getByPlaceholder(/Buscar destino/).fill('ajustes')
+    await expect(page.getByRole('button', { name: 'Mis ajustes' })).toBeVisible()
+    // Pick it
+    await page.getByRole('button', { name: 'Mis ajustes' }).click()
+    // Now the select shows the chosen label
+    await expect(page.getByRole('button', { name: 'Mis ajustes' })).toBeVisible()
+
+    // Country select also has search
+    await page.getByRole('button', { name: /todos los países/i }).click()
+    await page.getByPlaceholder(/Buscar país/).fill('españa')
+    await page.getByRole('button', { name: /España/i }).first().click()
+    // After picking España the trigger text includes the country name
+    await expect(page.getByText('España').first()).toBeVisible()
   })
 
   test('admin: viewers list shows users that dismissed the announcement', async ({ page, browser }) => {
