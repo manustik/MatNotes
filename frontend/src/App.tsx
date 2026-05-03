@@ -40,6 +40,11 @@ const NotificationsPage = lazy(() => import('@/pages/notifications'))
 const PublicProfilePage = lazy(() => import('@/pages/user'))
 const FollowersPage = lazy(() => import('@/pages/user/followers'))
 const FollowingPage = lazy(() => import('@/pages/user/following'))
+const AdminLayout = lazy(() => import('@/pages/admin/layout').then((m) => ({ default: m.AdminLayout })))
+const AdminOverviewPage = lazy(() => import('@/pages/admin/overview'))
+const AdminUsersListPage = lazy(() => import('@/pages/admin/users-list'))
+const AdminUserDetailPage = lazy(() => import('@/pages/admin/user-detail'))
+const AdminAiUsagePage = lazy(() => import('@/pages/admin/ai-usage'))
 
 function LoadingFallback() {
   return (
@@ -55,17 +60,23 @@ function ProtectedRoute() {
   const [onboardingChecked, setOnboardingChecked] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showUsernameSetup, setShowUsernameSetup] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [shouldTour, setShouldTour] = useState(false)
 
   useEffect(() => {
     if (!user || loading) return
     supabase
       .from('profiles')
-      .select('onboarding_completed, username')
+      .select('onboarding_completed, username, is_admin')
       .eq('id', user.id)
       .single()
       .then(({ data, error }) => {
         if (error) {
+          setOnboardingChecked(true)
+          return
+        }
+        if (data?.is_admin === true) {
+          setIsAdmin(true)
           setOnboardingChecked(true)
           return
         }
@@ -131,6 +142,11 @@ function ProtectedRoute() {
     )
   }
 
+  // Admin accounts can ONLY access /admin — kick them out of the regular app.
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />
+  }
+
   if (showOnboarding) {
     return (
       <Suspense fallback={<LoadingFallback />}>
@@ -151,9 +167,27 @@ function ProtectedRoute() {
 }
 
 function PublicRoute() {
-  const { isAuthenticated, loading } = useAuthStore()
+  const { isAuthenticated, loading, user } = useAuthStore()
+  const [roleChecked, setRoleChecked] = useState(false)
+  const [redirectTo, setRedirectTo] = useState<string>('/home')
 
-  if (loading) {
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setRoleChecked(false)
+      return
+    }
+    supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        setRedirectTo(data?.is_admin === true ? '/admin' : '/home')
+        setRoleChecked(true)
+      })
+  }, [isAuthenticated, user])
+
+  if (loading || (isAuthenticated && !roleChecked)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
         <Loader2 className="size-6 animate-spin text-white/40" />
@@ -162,6 +196,43 @@ function PublicRoute() {
   }
 
   if (isAuthenticated) {
+    return <Navigate to={redirectTo} replace />
+  }
+
+  return <Outlet />
+}
+
+function AdminProtectedRoute() {
+  const { isAuthenticated, loading, user } = useAuthStore()
+  const [adminChecked, setAdminChecked] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    if (!user || loading) return
+    supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        setIsAdmin(data?.is_admin === true)
+        setAdminChecked(true)
+      })
+  }, [user, loading])
+
+  if (loading || (isAuthenticated && !adminChecked)) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
+        <Loader2 className="size-6 animate-spin text-white/40" />
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/auth/login" replace />
+  }
+
+  if (!isAdmin) {
     return <Navigate to="/home" replace />
   }
 
@@ -203,6 +274,15 @@ export default function App() {
 
           <Route path="/legal/terms" element={<TermsPage />} />
           <Route path="/legal/privacy" element={<PrivacyPage />} />
+
+          <Route element={<AdminProtectedRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminUsersListPage />} />
+              <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+              <Route path="/admin/ai" element={<AdminAiUsagePage />} />
+            </Route>
+          </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
