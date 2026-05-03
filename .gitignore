@@ -32,5 +32,10 @@ backend/generated/
 # Claude
 .claude/
 
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
 # Package locks (each project has its own)
 # Keep root package-lock.json

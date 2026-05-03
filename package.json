@@ -11,9 +11,14 @@
     "db:migrate": "cd backend && npx prisma db execute --file ../supabase/migrations/004_bjj_features.sql",
     "seed": "cd backend && npm run seed",
     "seed:production": "cd backend && npm run seed:production",
-    "seed:demo": "cd backend && npm run seed:demo"
+    "seed:demo": "cd backend && npm run seed:demo",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:headed": "playwright test --headed"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "@playwright/test": "^1.59.1",
+    "concurrently": "^9.2.1",
+    "dotenv": "^17.4.2"
   }
 }
