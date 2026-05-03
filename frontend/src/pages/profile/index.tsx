@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   LogOut, Minus, Plus, Loader2, Moon, Globe, Camera, Crown,
   Brain, Scale, Trophy, Target, Timer, ChevronRight, MapPin,
-  Eye, EyeOff, X, Trash2,
+  Eye, EyeOff, X, Trash2, Ticket, Check,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -572,6 +572,9 @@ export default function ProfilePage() {
               </div>
             </section>
 
+            {/* Redeem code */}
+            <RedeemCodeSection />
+
             {/* Belt Rank */}
             <section className="mb-6">
               <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
@@ -885,5 +888,87 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+function RedeemCodeSection() {
+  const { t } = useTranslation()
+  const { loadSubscription } = useSubscriptionStore()
+  const [code, setCode] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [success, setSuccess] = useState<{ months: number; expires: string } | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = code.trim()
+    if (!trimmed || submitting) return
+    setSubmitting(true)
+    setSuccess(null)
+    try {
+      const res: any = await apiFetch('/codes/redeem', {
+        method: 'POST',
+        body: JSON.stringify({ code: trimmed }),
+      })
+      setSuccess({ months: res.granted_months, expires: res.new_expires_at })
+      setCode('')
+      loadSubscription()
+      const monthLabel = res.granted_months === 1 ? 'mes' : 'meses'
+      toast.success(`¡Código aplicado! ${res.granted_months} ${monthLabel} Pro añadidos.`)
+    } catch (e: any) {
+      toast.error(e.message || 'No se pudo canjear el código')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="mb-6">
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+        {t('profile.redeemTitle' as any)}
+      </p>
+      <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
+            <Ticket className="size-5 text-emerald-400" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white">
+              {t('profile.redeemHeading' as any)}
+            </p>
+            <p className="text-xs text-white/40">
+              {t('profile.redeemHint' as any)}
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex gap-2">
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="EARLYBIRD"
+            maxLength={32}
+            className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 font-mono text-sm tracking-wider text-white placeholder:text-white/20 focus:border-white/[0.16] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!code.trim() || submitting}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/90 px-4 py-2.5 text-sm font-semibold text-[#080B12] transition-opacity disabled:opacity-30"
+          >
+            {submitting ? <Loader2 className="size-4 animate-spin" /> : t('profile.redeemApply' as any)}
+          </button>
+        </form>
+
+        {success && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/[0.06] p-3">
+            <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+            <div className="text-xs text-emerald-200">
+              <span className="font-semibold">+{success.months} {success.months === 1 ? 'mes' : 'meses'} Pro</span>
+              <span className="text-emerald-300/70"> · activo hasta {new Date(success.expires).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }

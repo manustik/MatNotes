@@ -2,17 +2,21 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { User } from '../auth/user.decorator.js';
 import { AdminGuard } from './admin.guard.js';
 import { AdminService, UserAction } from './admin.service.js';
+import type { CreateDiscountCodeInput } from './admin.service.js';
 
 const VALID_ACTIONS: UserAction[] = ['ban', 'unban', 'mark_bot', 'unmark_bot', 'grant_pro', 'revoke_pro'];
 const VALID_TIERS = ['pro', 'trial', 'free'] as const;
@@ -75,5 +79,41 @@ export class AdminController {
       );
     }
     return this.adminService.runUserAction(id, action);
+  }
+
+  // -- Discount codes ---------------------------------------------------
+
+  @Get('discount-codes')
+  async listCodes() {
+    return this.adminService.listDiscountCodes();
+  }
+
+  @Post('discount-codes')
+  async createCode(
+    @User() admin: { id: string },
+    @Body() body: CreateDiscountCodeInput,
+  ) {
+    return this.adminService.createDiscountCode(admin.id, body);
+  }
+
+  @Patch('discount-codes/:id')
+  async toggleCode(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: { is_active?: boolean },
+  ) {
+    if (typeof body?.is_active !== 'boolean') {
+      throw new BadRequestException('is_active boolean required');
+    }
+    return this.adminService.setDiscountCodeActive(id, body.is_active);
+  }
+
+  @Delete('discount-codes/:id')
+  async deleteCode(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.adminService.deleteDiscountCode(id);
+  }
+
+  @Get('discount-codes/:id/redemptions')
+  async listCodeRedemptions(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.adminService.getCodeRedemptions(id);
   }
 }
