@@ -59,19 +59,18 @@ export async function createAnnouncement(page: Page, opts: CreateAnnouncementOpt
 
 /**
  * Click the trash button for the announcement with the given title and confirm.
+ * Robust to other announcements being present in the list.
  */
 export async function deleteAnnouncement(page: Page, title: string) {
   await page.goto('/admin/announcements')
-  const card = page.locator('div').filter({ hasText: title }).first()
+  // Innermost card that contains the title (avoid grabbing the page wrapper)
+  const card = page.locator('div', { hasText: title }).filter({ has: page.getByTitle('Eliminar') }).first()
   await expect(card).toBeVisible()
 
-  // Accept the confirm dialog
   page.once('dialog', (d) => d.accept())
+  await card.getByTitle('Eliminar').first().click()
 
-  // Find the trash button inside that card
-  await card.getByTitle('Eliminar').click()
-
-  // Card disappears
+  // Card with this title disappears
   await expect(page.getByText(title)).not.toBeVisible({ timeout: 5000 })
 }
 
@@ -80,10 +79,8 @@ export async function deleteAnnouncement(page: Page, title: string) {
  */
 export async function toggleAnnouncement(page: Page, title: string) {
   await page.goto('/admin/announcements')
-  const card = page.locator('div').filter({ hasText: title }).first()
+  const card = page.locator('div', { hasText: title }).first()
   await expect(card).toBeVisible()
-
-  // The toggle button has title "Activar" or "Desactivar"
   const toggleBtn = card.locator('button[title="Activar"], button[title="Desactivar"]').first()
   await toggleBtn.click()
 }

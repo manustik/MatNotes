@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Heart, MessageCircle, UserPlus, Loader2, CheckCheck, Megaphone } from 'lucide-react'
 import { useNotificationStore } from '@/stores/notification-store'
 import { useAnnouncementStore } from '@/stores/announcement-store'
@@ -33,26 +33,32 @@ export default function NotificationsPage() {
   const { notifications, loading, unreadCount, loadNotifications, markRead, markAllRead } = useNotificationStore()
   const announcementHistory = useAnnouncementStore((s) => s.history)
   const loadAnnouncementHistory = useAnnouncementStore((s) => s.loadHistory)
+  const [expandedAnnouncementId, setExpandedAnnouncementId] = useState<string | null>(null)
 
   useEffect(() => {
     loadNotifications()
     loadAnnouncementHistory()
   }, [loadNotifications, loadAnnouncementHistory])
 
-  const handleAnnouncementTap = async (a: typeof announcementHistory[0]) => {
-    // Mark as dismissed if not already
-    if (!a.dismissed_at) {
+  const toggleAnnouncementExpand = async (a: typeof announcementHistory[0]) => {
+    const wasExpanded = expandedAnnouncementId === a.id
+    setExpandedAnnouncementId(wasExpanded ? null : a.id)
+
+    // Expanding for the first time → mark as read (dismissed)
+    if (!wasExpanded && !a.dismissed_at) {
       try { await apiFetch(`/announcements/${a.id}/dismiss`, { method: 'POST' }) } catch { /* ignore */ }
+      loadAnnouncementHistory()
     }
-    if (a.cta_url) {
-      try { await apiFetch(`/announcements/${a.id}/click`, { method: 'POST' }) } catch { /* ignore */ }
-      if (/^https?:\/\//.test(a.cta_url)) {
-        window.open(a.cta_url, '_blank', 'noopener,noreferrer')
-      } else {
-        navigate(a.cta_url)
-      }
+  }
+
+  const handleAnnouncementCta = async (a: typeof announcementHistory[0]) => {
+    if (!a.cta_url) return
+    try { await apiFetch(`/announcements/${a.id}/click`, { method: 'POST' }) } catch { /* ignore */ }
+    if (/^https?:\/\//.test(a.cta_url)) {
+      window.open(a.cta_url, '_blank', 'noopener,noreferrer')
+    } else {
+      navigate(a.cta_url)
     }
-    loadAnnouncementHistory()
   }
 
   const getNotificationText = (type: string, actorName: string | undefined) => {
@@ -100,33 +106,67 @@ export default function NotificationsPage() {
         <div className="mb-6">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/30">Anuncios</p>
           <div className="space-y-2">
-            {announcementHistory.map((a) => (
-              <motion.button
-                key={a.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => handleAnnouncementTap(a)}
-                className={`flex w-full items-start gap-3 rounded-[14px] border p-3 text-left transition-colors active:opacity-80 ${
-                  ANNOUNCEMENT_RING[a.color] ?? 'border-white/[0.08] bg-white/[0.03]'
-                } ${a.dismissed_at ? 'opacity-60' : ''}`}
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-base">
-                  {a.icon || <Megaphone className="size-4 text-white/60" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white">{a.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-white/60">{a.body}</p>
-                  {a.cta_label && a.cta_url && (
-                    <span className="mt-1.5 inline-flex text-[11px] font-semibold text-emerald-300">
-                      {a.cta_label} →
-                    </span>
-                  )}
-                </div>
-                {!a.dismissed_at && (
-                  <div className="size-2 shrink-0 rounded-full bg-blue-400" />
-                )}
-              </motion.button>
-            ))}
+            {announcementHistory.map((a) => {
+              const isExpanded = expandedAnnouncementId === a.id
+              return (
+                <motion.div
+                  key={a.id}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`rounded-[14px] border transition-colors ${
+                    ANNOUNCEMENT_RING[a.color] ?? 'border-white/[0.08] bg-white/[0.03]'
+                  } ${a.dismissed_at && !isExpanded ? 'opacity-60' : ''}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleAnnouncementExpand(a)}
+                    aria-expanded={isExpanded}
+                    className="flex w-full items-start gap-3 p-3 text-left active:opacity-80"
+                  >
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-base">
+                      {a.icon || <Megaphone className="size-4 text-white/60" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-white">{a.title}</p>
+                      <p
+                        className={`mt-0.5 text-xs text-white/60 ${
+                          isExpanded ? 'whitespace-pre-line' : 'line-clamp-2'
+                        }`}
+                      >
+                        {a.body}
+                      </p>
+                    </div>
+                    {!a.dismissed_at && !isExpanded && (
+                      <div className="mt-1 size-2 shrink-0 rounded-full bg-blue-400" />
+                    )}
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isExpanded && a.cta_label && a.cta_url && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden border-t border-white/[0.06]"
+                      >
+                        <div className="p-3">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleAnnouncementCta(a)
+                            }}
+                            className="w-full rounded-lg bg-emerald-500/15 py-2.5 text-sm font-semibold text-emerald-300 transition-colors active:bg-emerald-500/25"
+                          >
+                            {a.cta_label} →
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )
+            })}
           </div>
         </div>
       )}
