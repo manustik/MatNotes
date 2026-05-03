@@ -1,11 +1,41 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Plus, Loader2, AlertCircle, Trash2, Megaphone, X, Power, PowerOff,
   Eye, MousePointerClick, Users as UsersIcon, Pencil, Crown, Bot,
 } from 'lucide-react'
+import { Country } from 'country-state-city'
+import countriesLib from 'i18n-iso-countries'
+import esCountries from 'i18n-iso-countries/langs/es.json'
 import { apiFetch } from '@/lib/api'
+import { SearchableSelect, type SearchableSelectOption } from '@/components/searchable-select'
+
+countriesLib.registerLocale(esCountries)
+
+// Predefined CTA destinations the admin can pick instead of typing the path.
+// Add a route here when a new in-app destination becomes interesting.
+const CTA_PRESETS: SearchableSelectOption[] = [
+  { value: '/home',                   label: 'Inicio',                 hint: '/home' },
+  { value: '/discover',               label: 'Descubrir',              hint: '/discover' },
+  { value: '/profile',                label: 'Mi perfil',              hint: '/profile' },
+  { value: '/profile?tab=settings',   label: 'Mis ajustes',            hint: '/profile?tab=settings' },
+  { value: '/notifications',          label: 'Notificaciones',         hint: '/notifications' },
+  { value: '/upgrade',                label: 'Hacerse Pro',            hint: '/upgrade' },
+  { value: '/ai/insights',            label: 'AI Insights',            hint: '/ai/insights' },
+  { value: '/profile/competitions',   label: 'Competiciones',          hint: '/profile/competitions' },
+  { value: '/profile/weight',         label: 'Peso',                   hint: '/profile/weight' },
+  { value: '/profile/game-plan',      label: 'Plan de juego',          hint: '/profile/game-plan' },
+  { value: '/session/new',            label: 'Nueva sesión',           hint: '/session/new' },
+  { value: '/stats',                  label: 'Estadísticas',           hint: '/stats' },
+  { value: '/tools',                  label: 'Herramientas',           hint: '/tools' },
+  { value: '/tools/timer',            label: 'Timer',                  hint: '/tools/timer' },
+]
+const CUSTOM_URL_VALUE = '__custom__'
+const CTA_OPTIONS: SearchableSelectOption[] = [
+  ...CTA_PRESETS,
+  { value: CUSTOM_URL_VALUE, label: 'URL personalizada…', hint: 'Escribir una URL externa o ruta nueva' },
+]
 
 interface Announcement {
   id: string
@@ -260,6 +290,23 @@ function AnnouncementFormModal({ mode, initial, onClose, onSaved }: Announcement
 
   const isEdit = mode === 'edit'
 
+  // CTA select state — track which option is picked. If the saved URL doesn't
+  // match any preset, fall back to "custom" mode and show the input.
+  const initialCtaIsPreset = !!initial?.cta_url && CTA_PRESETS.some((p) => p.value === initial.cta_url)
+  const [ctaMode, setCtaMode] = useState<string>(
+    initial?.cta_url ? (initialCtaIsPreset ? initial.cta_url : CUSTOM_URL_VALUE) : '',
+  )
+
+  // Country options — built once with localised names
+  const countryOptions = useMemo<SearchableSelectOption[]>(() => {
+    const all = Country.getAllCountries()
+    return all.map((c) => ({
+      value: c.isoCode,
+      label: countriesLib.getName(c.isoCode, 'es') ?? c.name,
+      hint: c.isoCode,
+    }))
+  }, [])
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
@@ -336,18 +383,40 @@ function AnnouncementFormModal({ mode, initial, onClose, onSaved }: Announcement
             </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Texto del botón (CTA)" hint="opcional">
-              <input type="text" value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40}
-                placeholder="Aplicar ahora"
-                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none" />
-            </Field>
-            <Field label="URL del CTA" hint="ruta interna o URL">
-              <input type="text" value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)}
-                placeholder="/profile"
-                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none" />
-            </Field>
-          </div>
+          <Field label="Texto del botón (CTA)" hint="opcional">
+            <input type="text" value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40}
+              placeholder="Aplicar ahora"
+              className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none" />
+          </Field>
+
+          <Field label="Destino del CTA" hint="elige una pantalla o escribe una URL">
+            <SearchableSelect
+              value={ctaMode || null}
+              options={CTA_OPTIONS}
+              onChange={(v) => {
+                setCtaMode(v ?? '')
+                if (!v) {
+                  setCtaUrl('')
+                } else if (v === CUSTOM_URL_VALUE) {
+                  // keep current ctaUrl so the input shows it
+                } else {
+                  setCtaUrl(v)
+                }
+              }}
+              placeholder="Selecciona destino"
+              searchPlaceholder="Buscar destino…"
+              emptyMessage="No se encontraron destinos"
+            />
+            {ctaMode === CUSTOM_URL_VALUE && (
+              <input
+                type="text"
+                value={ctaUrl}
+                onChange={(e) => setCtaUrl(e.target.value)}
+                placeholder="https://… o /ruta-personalizada"
+                className="mt-2 w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none"
+              />
+            )}
+          </Field>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Audiencia">
@@ -359,10 +428,15 @@ function AnnouncementFormModal({ mode, initial, onClose, onSaved }: Announcement
                 <option value="pro" className="bg-[#0E1219]">Solo Pro</option>
               </select>
             </Field>
-            <Field label="País" hint="código ISO ej. ES (vacío = todos)">
-              <input type="text" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2}
-                placeholder="ES"
-                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none" />
+            <Field label="País" hint="vacío = todos">
+              <SearchableSelect
+                value={country || null}
+                options={countryOptions}
+                onChange={(v) => setCountry(v ?? '')}
+                placeholder="Todos los países"
+                searchPlaceholder="Buscar país…"
+                emptyMessage="No se encontraron países"
+              />
             </Field>
           </div>
 
