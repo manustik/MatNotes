@@ -51,15 +51,15 @@ const BELT_COLORS: Record<string, string> = {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 function fmtCost(n: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(n)
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(n)
 }
 
 let REGION_NAMES: Intl.DisplayNames | null = null
-try { REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' }) } catch { /* noop */ }
+try { REGION_NAMES = new Intl.DisplayNames(['es'], { type: 'region' }) } catch { /* noop */ }
 
 export default function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -88,10 +88,10 @@ export default function AdminUserDetailPage() {
         method: 'POST',
         body: JSON.stringify({ action }),
       })
-      toast.success(`Action '${action}' completed`)
+      toast.success('Acción completada')
       load()
     } catch (e: any) {
-      toast.error(e.message || 'Action failed')
+      toast.error(e.message || 'No se pudo ejecutar la acción')
     } finally {
       setActionPending(null)
     }
@@ -109,10 +109,10 @@ export default function AdminUserDetailPage() {
     return (
       <div>
         <Link to="/admin/users" className="mb-4 inline-flex items-center gap-1 text-sm text-white/50 hover:text-white">
-          <ArrowLeft className="size-4" /> Back to users
+          <ArrowLeft className="size-4" /> Volver a usuarios
         </Link>
         <div className="rounded-xl border border-red-500/20 bg-red-500/[0.06] p-4">
-          <p className="text-sm text-red-300">{error || 'User not found'}</p>
+          <p className="text-sm text-red-300">{error || 'Usuario no encontrado'}</p>
         </div>
       </div>
     )
@@ -132,7 +132,7 @@ export default function AdminUserDetailPage() {
   return (
     <div>
       <Link to="/admin/users" className="mb-4 inline-flex items-center gap-1 text-sm text-white/50 hover:text-white">
-        <ArrowLeft className="size-4" /> Back to users
+        <ArrowLeft className="size-4" /> Volver a usuarios
       </Link>
 
       {/* Header card */}
@@ -141,11 +141,11 @@ export default function AdminUserDetailPage() {
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                {p.display_name || '(no name)'}
+                {p.display_name || '(sin nombre)'}
               </h1>
-              {p.is_admin && <Crown className="size-5 text-amber-400" aria-label="admin" />}
-              {p.is_bot && <Bot className="size-5 text-white/40" aria-label="bot" />}
-              {banned && <Ban className="size-5 text-red-400" aria-label="banned" />}
+              {p.is_admin && <Crown className="size-5 text-amber-400" aria-label="Admin" />}
+              {p.is_bot && <Bot className="size-5 text-white/40" aria-label="Bot" />}
+              {banned && <Ban className="size-5 text-red-400" aria-label="Baneado" />}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/50">
               {p.username && <span>@{p.username}</span>}
@@ -173,43 +173,43 @@ export default function AdminUserDetailPage() {
           {/* Actions */}
           <div className="flex flex-col items-end gap-2">
             <div className="text-right text-xs text-white/40">
-              Joined {fmtDate(p.created_at)}<br />
-              Last sign in {fmtDate(a.last_sign_in_at)}
+              Registro {fmtDate(p.created_at)}<br />
+              Último login {fmtDate(a.last_sign_in_at)}
             </div>
             {!p.is_admin && (
               <div className="flex flex-wrap justify-end gap-2">
                 {isPro ? (
-                  <ActionButton onClick={() => runAction('revoke_pro', 'Revoke admin-granted Pro?')} pending={actionPending === 'revoke_pro'} variant="muted">
-                    Revoke Pro
+                  <ActionButton onClick={() => runAction('revoke_pro', '¿Revocar el Pro otorgado por admin?')} pending={actionPending === 'revoke_pro'} variant="muted">
+                    Revocar Pro
                   </ActionButton>
                 ) : (
-                  <ActionButton onClick={() => runAction('grant_pro', 'Grant Pro to this user?')} pending={actionPending === 'grant_pro'} variant="emerald">
-                    Grant Pro
+                  <ActionButton onClick={() => runAction('grant_pro', '¿Otorgar Pro a este usuario?')} pending={actionPending === 'grant_pro'} variant="emerald">
+                    Otorgar Pro
                   </ActionButton>
                 )}
                 {p.is_bot ? (
                   <ActionButton onClick={() => runAction('unmark_bot')} pending={actionPending === 'unmark_bot'} variant="muted">
-                    Unmark bot
+                    Desmarcar bot
                   </ActionButton>
                 ) : (
-                  <ActionButton onClick={() => runAction('mark_bot', 'Mark this user as a bot? They will be excluded from metrics.')} pending={actionPending === 'mark_bot'} variant="muted">
-                    Mark as bot
+                  <ActionButton onClick={() => runAction('mark_bot', '¿Marcar este usuario como bot? No saldrá en las métricas.')} pending={actionPending === 'mark_bot'} variant="muted">
+                    Marcar como bot
                   </ActionButton>
                 )}
                 {banned ? (
                   <ActionButton onClick={() => runAction('unban')} pending={actionPending === 'unban'} variant="amber">
-                    Unban
+                    Desbanear
                   </ActionButton>
                 ) : (
-                  <ActionButton onClick={() => runAction('ban', 'BAN this user? They will be unable to sign in.')} pending={actionPending === 'ban'} variant="red">
-                    Ban
+                  <ActionButton onClick={() => runAction('ban', '¿BANEAR este usuario? No podrá iniciar sesión.')} pending={actionPending === 'ban'} variant="red">
+                    Banear
                   </ActionButton>
                 )}
               </div>
             )}
             {p.is_admin && (
               <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/[0.08] px-2.5 py-1 text-xs text-amber-300">
-                <Shield className="size-3" />Admin — actions disabled
+                <Shield className="size-3" />Admin — acciones deshabilitadas
               </div>
             )}
           </div>
@@ -218,13 +218,13 @@ export default function AdminUserDetailPage() {
 
       {/* Stat sections */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Section title="Subscription">
-          <Stat label="Tier" value={isPro ? 'PRO' : 'FREE'} accent={isPro ? 'emerald' : undefined} />
+        <Section title="Suscripción">
+          <Stat label="Plan" value={isPro ? 'PRO' : 'FREE'} accent={isPro ? 'emerald' : undefined} />
           {p.trial_ends_at && (
-            <Stat label="Trial ends" value={fmtDate(p.trial_ends_at)} />
+            <Stat label="Prueba termina" value={fmtDate(p.trial_ends_at)} />
           )}
           {p.subscription_expires_at && (
-            <Stat label="Pro until" value={fmtDate(p.subscription_expires_at)} />
+            <Stat label="Pro hasta" value={fmtDate(p.subscription_expires_at)} />
           )}
           {p.stripe_customer_id && (
             <Stat label="Stripe customer" value={<code className="text-[11px]">{p.stripe_customer_id}</code>} />
@@ -234,40 +234,40 @@ export default function AdminUserDetailPage() {
           )}
         </Section>
 
-        <Section title="Sessions">
-          <Stat icon={Calendar} label="Total" value={data.sessions.total.toLocaleString()} />
-          <Stat label="Shared in feed" value={data.sessions.shared.toLocaleString()} />
-          <Stat label="Total duration" value={`${data.sessions.total_duration_min.toLocaleString()} min`} />
-          <Stat label="Last session" value={fmtDate(data.sessions.last_at)} />
+        <Section title="Sesiones">
+          <Stat icon={Calendar} label="Total" value={data.sessions.total.toLocaleString('es-ES')} />
+          <Stat label="Compartidas en feed" value={data.sessions.shared.toLocaleString('es-ES')} />
+          <Stat label="Duración total" value={`${data.sessions.total_duration_min.toLocaleString('es-ES')} min`} />
+          <Stat label="Última sesión" value={fmtDate(data.sessions.last_at)} />
         </Section>
 
         <Section title="Social">
-          <Stat icon={UserPlus} label="Followers" value={data.social.followers.toLocaleString()} />
-          <Stat label="Following" value={data.social.following.toLocaleString()} />
-          <Stat icon={Heart} label="Likes received" value={data.social.likes_received.toLocaleString()} />
-          <Stat label="Likes given" value={data.social.likes_given.toLocaleString()} />
-          <Stat icon={MessageCircle} label="Comments received" value={data.social.comments_received.toLocaleString()} />
-          <Stat label="Comments made" value={data.social.comments_made.toLocaleString()} />
+          <Stat icon={UserPlus} label="Seguidores" value={data.social.followers.toLocaleString('es-ES')} />
+          <Stat label="Siguiendo a" value={data.social.following.toLocaleString('es-ES')} />
+          <Stat icon={Heart} label="Likes recibidos" value={data.social.likes_received.toLocaleString('es-ES')} />
+          <Stat label="Likes dados" value={data.social.likes_given.toLocaleString('es-ES')} />
+          <Stat icon={MessageCircle} label="Comentarios recibidos" value={data.social.comments_received.toLocaleString('es-ES')} />
+          <Stat label="Comentarios hechos" value={data.social.comments_made.toLocaleString('es-ES')} />
         </Section>
 
-        <Section title="AI usage (all time)">
-          <Stat icon={Activity} label="Calls" value={data.ai_usage.total_calls.toLocaleString()} />
-          <Stat icon={Hash} label="Tokens" value={data.ai_usage.total_tokens.toLocaleString()} />
-          <Stat icon={DollarSign} label="Cost" value={fmtCost(Number(data.ai_usage.total_cost_usd))} accent="emerald" />
-          <Stat label="Last call" value={fmtDate(data.ai_usage.last_at)} />
+        <Section title="Uso de IA (histórico)">
+          <Stat icon={Activity} label="Llamadas" value={data.ai_usage.total_calls.toLocaleString('es-ES')} />
+          <Stat icon={Hash} label="Tokens" value={data.ai_usage.total_tokens.toLocaleString('es-ES')} />
+          <Stat icon={DollarSign} label="Coste" value={fmtCost(Number(data.ai_usage.total_cost_usd))} accent="emerald" />
+          <Stat label="Última llamada" value={fmtDate(data.ai_usage.last_at)} />
         </Section>
 
-        <Section title="Moderation">
-          <Stat label="Reports against this user" value={data.reports.against_user.toLocaleString()} accent={data.reports.against_user > 0 ? 'rose' : undefined} />
-          <Stat label="Reports filed by user" value={data.reports.made_by_user.toLocaleString()} />
+        <Section title="Moderación">
+          <Stat label="Reportes contra el usuario" value={data.reports.against_user.toLocaleString('es-ES')} accent={data.reports.against_user > 0 ? 'rose' : undefined} />
+          <Stat label="Reportes hechos por el usuario" value={data.reports.made_by_user.toLocaleString('es-ES')} />
         </Section>
 
-        <Section title="Account">
-          <Stat label="Profile public" value={p.is_public ? 'Yes' : 'No'} />
-          <Stat label="Onboarding done" value={p.onboarding_completed ? 'Yes' : 'No'} />
-          <Stat label="Email confirmed" value={a.email_confirmed_at ? fmtDate(a.email_confirmed_at) : 'No'} />
-          {banned && <Stat label="Banned until" value={fmtDate(a.banned_until)} accent="rose" />}
-          <Stat icon={Globe2} label="User ID" value={<code className="text-[11px]">{p.id}</code>} />
+        <Section title="Cuenta">
+          <Stat label="Perfil público" value={p.is_public ? 'Sí' : 'No'} />
+          <Stat label="Onboarding completo" value={p.onboarding_completed ? 'Sí' : 'No'} />
+          <Stat label="Email confirmado" value={a.email_confirmed_at ? fmtDate(a.email_confirmed_at) : 'No'} />
+          {banned && <Stat label="Baneado hasta" value={fmtDate(a.banned_until)} accent="rose" />}
+          <Stat icon={Globe2} label="ID de usuario" value={<code className="text-[11px]">{p.id}</code>} />
         </Section>
       </div>
     </div>

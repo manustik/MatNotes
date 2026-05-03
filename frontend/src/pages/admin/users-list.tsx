@@ -38,29 +38,29 @@ const BELT_COLORS: Record<string, string> = {
 }
 
 const TIER_OPTIONS = [
-  { value: '',      label: 'All tiers' },
+  { value: '',      label: 'Todos' },
   { value: 'pro',   label: 'Pro' },
-  { value: 'trial', label: 'Trial active' },
-  { value: 'free',  label: 'Free / expired' },
+  { value: 'trial', label: 'Prueba activa' },
+  { value: 'free',  label: 'Free / expirado' },
 ]
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })
+  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })
 }
 
 function fmtRelative(iso: string | null): string {
-  if (!iso) return 'never'
+  if (!iso) return 'nunca'
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return 'ahora'
+  if (mins < 60) return `hace ${mins}m`
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return `hace ${hours}h`
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return `hace ${days}d`
   const months = Math.floor(days / 30)
-  return `${months}mo ago`
+  return `hace ${months}mes`
 }
 
 function tierBadge(tier: string, trialEndsAt: string | null, expiresAt: string | null): { label: string; cls: string } {
@@ -69,7 +69,7 @@ function tierBadge(tier: string, trialEndsAt: string | null, expiresAt: string |
     return { label: 'PRO', cls: 'bg-emerald-500/15 text-emerald-300' }
   }
   if (trialEndsAt && new Date(trialEndsAt).getTime() > now) {
-    return { label: 'TRIAL', cls: 'bg-amber-500/15 text-amber-300' }
+    return { label: 'PRUEBA', cls: 'bg-amber-500/15 text-amber-300' }
   }
   return { label: 'FREE', cls: 'bg-white/[0.06] text-white/40' }
 }
@@ -122,9 +122,9 @@ export default function AdminUsersListPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Users</h1>
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Usuarios</h1>
         <p className="mt-1 text-sm text-white/40">
-          {data ? `${data.totalCount.toLocaleString()} ${includeBots ? 'total' : 'real'} users` : '...'}
+          {data ? `${data.totalCount.toLocaleString('es-ES')} usuarios ${includeBots ? 'totales' : 'reales'}` : '...'}
         </p>
       </div>
 
@@ -136,7 +136,7 @@ export default function AdminUsersListPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, username or email..."
+            placeholder="Buscar por nombre, usuario o email..."
             className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] py-2 pl-10 pr-3 text-sm text-white placeholder:text-white/20 focus:border-white/[0.16] focus:outline-none"
           />
         </div>
@@ -156,7 +156,7 @@ export default function AdminUsersListPage() {
             onChange={(e) => setIncludeBots(e.target.checked)}
             className="accent-emerald-500"
           />
-          Include bots
+          Incluir bots
         </label>
       </div>
 
@@ -180,22 +180,22 @@ export default function AdminUsersListPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-white/[0.04] text-left text-[10px] uppercase tracking-widest text-white/30">
-                  <th className="px-4 py-2.5 font-medium">User</th>
+                  <th className="px-4 py-2.5 font-medium">Usuario</th>
                   <th className="px-2 py-2.5 font-medium">Email</th>
-                  <th className="px-2 py-2.5 font-medium">Belt</th>
-                  <th className="px-2 py-2.5 font-medium">Location</th>
-                  <th className="px-2 py-2.5 font-medium">Tier</th>
-                  <th className="px-2 py-2.5 text-right font-medium">Sessions</th>
-                  <th className="px-2 py-2.5 text-right font-medium">Following</th>
-                  <th className="px-2 py-2.5 font-medium">Last seen</th>
-                  <th className="px-2 py-2.5 font-medium">Joined</th>
-                  <th className="px-4 py-2.5 font-medium">Flags</th>
+                  <th className="px-2 py-2.5 font-medium">Cinturón</th>
+                  <th className="px-2 py-2.5 font-medium">Ubicación</th>
+                  <th className="px-2 py-2.5 font-medium">Plan</th>
+                  <th className="px-2 py-2.5 text-right font-medium">Sesiones</th>
+                  <th className="px-2 py-2.5 text-right font-medium">Sigue a</th>
+                  <th className="px-2 py-2.5 font-medium">Última act.</th>
+                  <th className="px-2 py-2.5 font-medium">Registro</th>
+                  <th className="px-4 py-2.5 font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {data.users.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-sm text-white/30">No users match these filters.</td>
+                    <td colSpan={10} className="py-12 text-center text-sm text-white/30">No hay usuarios que coincidan con los filtros.</td>
                   </tr>
                 )}
                 {data.users.map((u) => {
@@ -205,7 +205,7 @@ export default function AdminUsersListPage() {
                     <tr key={u.id} className="border-b border-white/[0.03] transition-colors hover:bg-white/[0.02] last:border-0">
                       <td className="px-4 py-3">
                         <Link to={`/admin/users/${u.id}`} className="block">
-                          <div className="font-medium text-white/90 hover:text-white">{u.display_name || '(no name)'}</div>
+                          <div className="font-medium text-white/90 hover:text-white">{u.display_name || '(sin nombre)'}</div>
                           <div className="text-xs text-white/40">{u.username ? `@${u.username}` : '—'}</div>
                         </Link>
                       </td>
@@ -233,9 +233,9 @@ export default function AdminUsersListPage() {
                       <td className="px-2 py-3 text-white/50">{fmtDate(u.created_at)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
-                          {u.is_admin && <Crown className="size-3.5 text-amber-400" aria-label="admin" />}
-                          {u.is_bot && <Bot className="size-3.5 text-white/30" aria-label="bot" />}
-                          {banned && <Ban className="size-3.5 text-red-400" aria-label="banned" />}
+                          {u.is_admin && <Crown className="size-3.5 text-amber-400" aria-label="Admin" />}
+                          {u.is_bot && <Bot className="size-3.5 text-white/30" aria-label="Bot" />}
+                          {banned && <Ban className="size-3.5 text-red-400" aria-label="Baneado" />}
                         </div>
                       </td>
                     </tr>
@@ -251,7 +251,7 @@ export default function AdminUsersListPage() {
       {data && data.totalPages > 1 && (
         <div className="mt-4 flex items-center justify-between">
           <span className="text-xs text-white/40">
-            Page {data.page} of {data.totalPages} · {data.totalCount} total
+            Página {data.page} de {data.totalPages} · {data.totalCount} en total
           </span>
           <div className="flex items-center gap-1">
             <button

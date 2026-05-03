@@ -4,10 +4,10 @@ import { LayoutDashboard, Users, AlertTriangle, Sparkles, LogOut, Menu, X, Shiel
 import { useAuthStore } from '@/stores/auth-store'
 
 const NAV_ITEMS = [
-  { to: '/admin',         label: 'Overview', icon: LayoutDashboard, end: true,  disabled: false },
-  { to: '/admin/users',   label: 'Users',    icon: Users,           end: false, disabled: false },
-  { to: '/admin/ai',      label: 'AI usage', icon: Sparkles,        end: false, disabled: false },
-  { to: '/admin/reports', label: 'Reports',  icon: AlertTriangle,   end: false, disabled: true  },
+  { to: '/admin',         label: 'Resumen',     icon: LayoutDashboard, end: true,  disabled: false },
+  { to: '/admin/users',   label: 'Usuarios',    icon: Users,           end: false, disabled: false },
+  { to: '/admin/ai',      label: 'Uso de IA',   icon: Sparkles,        end: false, disabled: false },
+  { to: '/admin/reports', label: 'Reportes',    icon: AlertTriangle,   end: false, disabled: true  },
 ]
 
 export function AdminLayout() {
@@ -68,7 +68,7 @@ export function AdminLayout() {
                     <Icon className="size-4" />
                     <span>{label}</span>
                     <span className="ml-auto rounded bg-white/[0.05] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-white/30">
-                      Soon
+                      Próx.
                     </span>
                   </div>
                 )
@@ -97,7 +97,7 @@ export function AdminLayout() {
           <div className="border-t border-white/[0.06] p-3">
             <div className="mb-2 rounded-lg bg-white/[0.03] px-3 py-2">
               <p className="text-[10px] uppercase tracking-widest text-white/30">
-                Signed in as
+                Sesión iniciada como
               </p>
               <p className="mt-0.5 truncate text-sm text-white/80">{user?.email}</p>
             </div>
@@ -106,7 +106,7 @@ export function AdminLayout() {
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/[0.04] hover:text-white"
             >
               <LogOut className="size-4" />
-              <span>Sign out</span>
+              <span>Cerrar sesión</span>
             </button>
           </div>
         </aside>

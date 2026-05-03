@@ -1,7 +1,7 @@
 const PERIODS = [
-  { label: '7 days', value: 7 },
-  { label: '30 days', value: 30 },
-  { label: '90 days', value: 90 },
+  { label: '7 días', value: 7 },
+  { label: '30 días', value: 30 },
+  { label: '90 días', value: 90 },
 ]
 
 export function PeriodSelector({

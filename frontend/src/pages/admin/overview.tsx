@@ -38,10 +38,10 @@ const BELT_COLORS: Record<string, string> = {
   black: '#212121',
 }
 
-const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' })
+const REGION_NAMES = new Intl.DisplayNames(['es'], { type: 'region' })
 
 function fmt(n: number): string {
-  return new Intl.NumberFormat('en-US').format(n)
+  return new Intl.NumberFormat('es-ES').format(n)
 }
 
 export default function AdminOverviewPage() {
@@ -82,9 +82,9 @@ export default function AdminOverviewPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Overview</h1>
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Resumen</h1>
           <p className="mt-1 text-sm text-white/40">
-            High-level metrics. Bots and seeded test users are excluded.
+            Métricas generales. Los bots y usuarios de prueba están excluidos.
           </p>
         </div>
         <PeriodSelector days={days} onChange={setDays} />
@@ -107,55 +107,55 @@ export default function AdminOverviewPage() {
         <>
           {/* User-tier KPIs */}
           <h2 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-white/30">
-            Users
+            Usuarios
           </h2>
           <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
-            <KpiCard icon={Users}        label="Total users"     value={fmt(data.totals.total_users)} />
-            <KpiCard icon={Activity}     label="MAU (30d)"       value={fmt(data.totals.mau_30d)}         accent="sky" />
-            <KpiCard icon={Crown}        label="Pro users"       value={fmt(data.totals.pro_users)}       accent="emerald" />
-            <KpiCard icon={Sparkles}     label="Active trials"   value={fmt(data.totals.trial_active)}    accent="amber" />
-            <KpiCard icon={TrendingDown} label="Churned trials"  value={fmt(data.totals.trial_expired_no_convert)} accent="rose" />
+            <KpiCard icon={Users}        label="Usuarios totales" value={fmt(data.totals.total_users)} />
+            <KpiCard icon={Activity}     label="Activos (30d)"    value={fmt(data.totals.mau_30d)}                  accent="sky" />
+            <KpiCard icon={Crown}        label="Pro"              value={fmt(data.totals.pro_users)}                accent="emerald" />
+            <KpiCard icon={Sparkles}     label="Pruebas activas"  value={fmt(data.totals.trial_active)}             accent="amber" />
+            <KpiCard icon={TrendingDown} label="Pruebas perdidas" value={fmt(data.totals.trial_expired_no_convert)} accent="rose" />
           </div>
 
           {/* Conversion metrics */}
           <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-2 md:gap-4">
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-              <span className="text-[11px] uppercase tracking-widest text-white/40">Trial → Pro conversion</span>
+              <span className="text-[11px] uppercase tracking-widest text-white/40">Conversión Trial → Pro</span>
               <p className="mt-2 text-xl font-bold tabular-nums text-emerald-300 md:text-2xl">
                 {conversionRate !== null ? `${conversionRate.toFixed(1)}%` : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-white/30">All-time, vs total who started a trial</p>
+              <p className="mt-0.5 text-[11px] text-white/30">Histórico, sobre el total de pruebas iniciadas</p>
             </div>
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-              <span className="text-[11px] uppercase tracking-widest text-white/40">Trial churn rate</span>
+              <span className="text-[11px] uppercase tracking-widest text-white/40">Tasa de abandono</span>
               <p className="mt-2 text-xl font-bold tabular-nums text-rose-300 md:text-2xl">
                 {churnRate !== null ? `${churnRate.toFixed(1)}%` : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-white/30">Trials expired without converting</p>
+              <p className="mt-0.5 text-[11px] text-white/30">Pruebas expiradas sin convertir</p>
             </div>
           </div>
 
           {/* Period activity */}
           <h2 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-white/30">
-            Activity in period
+            Actividad del periodo
           </h2>
           <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-6 md:gap-4">
-            <KpiCard icon={UserPlus}     label="Signups"   value={fmt(data.period_metrics.signups)}          accent="sky" />
-            <KpiCard icon={CalendarPlus} label="Sessions"  value={fmt(data.period_metrics.sessions_created)} />
-            <KpiCard icon={Share2}       label="Shared"    value={fmt(data.period_metrics.sessions_shared)} />
-            <KpiCard icon={Heart}        label="Likes"     value={fmt(data.period_metrics.likes)} />
-            <KpiCard icon={MessageCircle} label="Comments" value={fmt(data.period_metrics.comments)} />
-            <KpiCard icon={UserPlus}     label="Follows"   value={fmt(data.period_metrics.follows)} />
+            <KpiCard icon={UserPlus}      label="Registros"   value={fmt(data.period_metrics.signups)}          accent="sky" />
+            <KpiCard icon={CalendarPlus}  label="Sesiones"    value={fmt(data.period_metrics.sessions_created)} />
+            <KpiCard icon={Share2}        label="Compartidas" value={fmt(data.period_metrics.sessions_shared)} />
+            <KpiCard icon={Heart}         label="Likes"       value={fmt(data.period_metrics.likes)} />
+            <KpiCard icon={MessageCircle} label="Comentarios" value={fmt(data.period_metrics.comments)} />
+            <KpiCard icon={UserPlus}      label="Seguidos"    value={fmt(data.period_metrics.follows)} />
           </div>
 
           {/* Signups over time */}
           <div className="mb-6 rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white/80">Signups over time</h2>
-              <span className="text-xs text-white/30">Last {days} days</span>
+              <h2 className="text-sm font-semibold text-white/80">Registros en el tiempo</h2>
+              <span className="text-xs text-white/30">Últimos {days} días</span>
             </div>
             {data.signups_daily.length === 0 ? (
-              <p className="py-12 text-center text-sm text-white/30">No signups in this period.</p>
+              <p className="py-12 text-center text-sm text-white/30">Sin registros en este periodo.</p>
             ) : (
               <div className="flex h-32 items-end gap-1">
                 {data.signups_daily.map((d) => (
@@ -166,7 +166,7 @@ export default function AdminOverviewPage() {
                     />
                     <div className="pointer-events-none absolute -top-12 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-white/[0.08] bg-[#0E1219] px-2 py-1 text-[10px] text-white/80 shadow-lg group-hover:block">
                       <div className="font-medium">{d.day}</div>
-                      <div className="text-sky-300">{d.count} signups</div>
+                      <div className="text-sky-300">{d.count} {d.count === 1 ? 'registro' : 'registros'}</div>
                     </div>
                   </div>
                 ))}
@@ -180,11 +180,11 @@ export default function AdminOverviewPage() {
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02]">
               <div className="border-b border-white/[0.06] px-5 py-3">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-white/80">
-                  <Globe2 className="size-4 text-white/40" /> Top countries
+                  <Globe2 className="size-4 text-white/40" /> Países principales
                 </h2>
               </div>
               {data.top_countries.length === 0 ? (
-                <p className="py-12 text-center text-sm text-white/30">No country data yet.</p>
+                <p className="py-12 text-center text-sm text-white/30">Sin datos de país aún.</p>
               ) : (
                 <div className="divide-y divide-white/[0.04]">
                   {data.top_countries.map((c) => {
@@ -204,16 +204,20 @@ export default function AdminOverviewPage() {
             {/* Belt distribution */}
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02]">
               <div className="border-b border-white/[0.06] px-5 py-3">
-                <h2 className="text-sm font-semibold text-white/80">Belt distribution</h2>
+                <h2 className="text-sm font-semibold text-white/80">Distribución de cinturones</h2>
               </div>
               {data.belts.length === 0 ? (
-                <p className="py-12 text-center text-sm text-white/30">No belt data yet.</p>
+                <p className="py-12 text-center text-sm text-white/30">Sin datos de cinturón aún.</p>
               ) : (
                 <div className="space-y-2 p-5">
-                  {data.belts.map((b) => (
+                  {data.belts.map((b) => {
+                    const beltLabels: Record<string, string> = {
+                      white: 'Blanco', blue: 'Azul', purple: 'Morado', brown: 'Marrón', black: 'Negro',
+                    }
+                    return (
                     <div key={b.belt}>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="capitalize text-white/80">{b.belt}</span>
+                        <span className="text-white/80">{beltLabels[b.belt] || b.belt}</span>
                         <span className="font-mono text-white/60 tabular-nums">{b.count}</span>
                       </div>
                       <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/[0.04]">
@@ -226,7 +230,8 @@ export default function AdminOverviewPage() {
                         />
                       </div>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </div>
