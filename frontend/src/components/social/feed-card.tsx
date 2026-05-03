@@ -72,40 +72,49 @@ export function FeedCard({ item }: FeedCardProps) {
         <span className="text-[10px] text-white/20">{dateStr}</span>
       </button>
 
-      {/* Session info — clickable to detail */}
-      <button
+      {/* Session info — clickable to detail.
+          NOTE: must NOT be a <button> because it contains block-level children
+          (<div>, <p>); the resulting HTML was invalid and caused at least one
+          card to render with unbounded height in some browsers. Using a div
+          with role="button" keeps the click target without the layout bug. */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => navigate(`/discover/session/${item.session_id}`)}
-        className="w-full text-left"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') navigate(`/discover/session/${item.session_id}`)
+        }}
+        className="w-full cursor-pointer text-left"
       >
-      <div className="flex flex-wrap items-center gap-2">
-        {item.session_gi_type && (
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
-            {item.session_gi_type === 'gi' ? 'Gi' : item.session_gi_type === 'nogi' ? 'No-Gi' : 'Both'}
-          </span>
-        )}
-        {item.session_type && (
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
-            {item.session_type.replace('_', ' ')}
-          </span>
-        )}
-        {item.session_duration && (
-          <span className="flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
-            <Clock className="size-2.5" />
-            {item.session_duration}min
-          </span>
-        )}
-        {item.session_rating != null && (
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
-            {item.session_rating}/10
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {item.session_gi_type && (
+            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+              {item.session_gi_type === 'gi' ? 'Gi' : item.session_gi_type === 'nogi' ? 'No-Gi' : 'Both'}
+            </span>
+          )}
+          {item.session_type && (
+            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+              {item.session_type.replace('_', ' ')}
+            </span>
+          )}
+          {item.session_duration && (
+            <span className="flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+              <Clock className="size-2.5" />
+              {item.session_duration}min
+            </span>
+          )}
+          {item.session_rating != null && (
+            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+              {item.session_rating}/10
+            </span>
+          )}
+        </div>
+
+        {/* Notes preview — capped at 2 lines so all cards have the same height */}
+        {item.session_notes && (
+          <p className="mt-2 line-clamp-2 text-xs text-white/40">{item.session_notes}</p>
         )}
       </div>
-
-      {/* Notes preview */}
-      {item.session_notes && (
-        <p className="mt-2 line-clamp-2 text-xs text-white/40">{item.session_notes}</p>
-      )}
-      </button>
 
       {/* Likes & Comments */}
       <div className="mt-3 flex items-center gap-4 border-t border-white/[0.04] pt-3">
