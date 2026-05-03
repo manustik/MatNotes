@@ -491,11 +491,76 @@ export class AdminService {
     return data;
   }
 
-  async setAnnouncementActive(id: string, isActive: boolean) {
+  /**
+   * Partial update of any editable announcement field. Pass only the keys
+   * that change. Validates the same constraints as createAnnouncement when
+   * the corresponding field is present.
+   */
+  async updateAnnouncement(id: string, input: Partial<CreateAnnouncementInput> & { is_active?: boolean }) {
+    const update: Record<string, any> = {};
+
+    if (input.title !== undefined) {
+      const t = input.title.trim();
+      if (!t || t.length > 120) {
+        throw new BadRequestException('El título es obligatorio (máx 120 caracteres).');
+      }
+      update.title = t;
+    }
+    if (input.body !== undefined) {
+      const b = input.body.trim();
+      if (!b || b.length > 500) {
+        throw new BadRequestException('El cuerpo es obligatorio (máx 500 caracteres).');
+      }
+      update.body = b;
+    }
+    if (input.color !== undefined) {
+      if (!['info', 'success', 'warning', 'danger'].includes(input.color)) {
+        throw new BadRequestException('Color no válido.');
+      }
+      update.color = input.color;
+    }
+    if (input.target_tier !== undefined) {
+      if (!['all', 'free', 'pro', 'trial'].includes(input.target_tier)) {
+        throw new BadRequestException('target_tier no válido.');
+      }
+      update.target_tier = input.target_tier;
+    }
+    if (input.expires_at !== undefined) {
+      if (input.expires_at && Number.isNaN(Date.parse(input.expires_at))) {
+        throw new BadRequestException('Fecha de expiración no válida.');
+      }
+      update.expires_at = input.expires_at || null;
+    }
+    if (input.icon !== undefined) {
+      if (input.icon && input.icon.length > 8) {
+        throw new BadRequestException('El icono debe ser corto (máx 8 caracteres).');
+      }
+      update.icon = input.icon?.trim() || null;
+    }
+    if (input.cta_label !== undefined) {
+      update.cta_label = input.cta_label?.trim() || null;
+    }
+    if (input.cta_url !== undefined) {
+      update.cta_url = input.cta_url?.trim() || null;
+    }
+    if (input.target_country !== undefined) {
+      update.target_country = input.target_country?.trim() || null;
+    }
+    if (input.target_user_id !== undefined) {
+      update.target_user_id = input.target_user_id || null;
+    }
+    if (input.is_active !== undefined) {
+      update.is_active = input.is_active;
+    }
+
+    if (Object.keys(update).length === 0) {
+      throw new BadRequestException('No hay campos para actualizar.');
+    }
+
     const { data, error } = await this.supabaseService
       .getClient()
       .from('announcements')
-      .update({ is_active: isActive })
+      .update(update)
       .eq('id', id)
       .select()
       .single();
@@ -520,5 +585,32 @@ export class AdminService {
       .rpc('get_announcement_stats', { p_announcement_id: id });
     if (error) throw error;
     return data;
+  }
+
+  /**
+   * List of users who have seen (dismissed or clicked) an announcement,
+   * enriched with profile basic info. Most recent first.
+   */
+  async listAnnouncementViewers(id: string) {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('announcement_dismissals')
+      .select('user_id, dismissed_at, clicked_cta')
+      .eq('announcement_id', id)
+      .order('dismissed_at', { ascending: false });
+    if (error) throw error;
+    if (!data || data.length === 0) return [];
+
+    const ids = data.map((d) => d.user_id);
+    const { data: profiles } = await client
+      .from('profiles')
+      .select('id, display_name, username, avatar_url, is_admin, is_bot')
+      .in('id', ids);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+    return data.map((d) => ({
+      ...d,
+      user: byId.get(d.user_id) || null,
+    }));
   }
 }

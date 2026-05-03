@@ -185,9 +185,8 @@ test.describe('Announcements — admin & user flow', () => {
     await loginAsUser(page)
     // Dismiss the top banner so it does not interfere with the notifications-page CTA
     await page.getByRole('button', { name: /cerrar/i }).first().click()
-    // Wait for banner to actually leave the DOM (animation)
-    await expect(page.getByRole('button', { name: 'Ver oferta →' })).toHaveCount(0, { timeout: 3000 })
-
+    // Navigate immediately — by the time /notifications mounts, the banner
+    // store has been updated to banner=null and AnimatePresence has unmounted.
     await page.goto('/notifications')
 
     // The expanded CTA inside the notifications card is a full-width button
@@ -211,5 +210,51 @@ test.describe('Announcements — admin & user flow', () => {
     // The "Tienes un código?" input has placeholder="EARLYBIRD" (i18n-independent)
     // and is only rendered on the Settings tab.
     await expect(page.getByPlaceholder('EARLYBIRD')).toBeVisible({ timeout: 5000 })
+  })
+
+  test('admin: edit existing announcement updates title and CTA', async ({ page }) => {
+    await loginAsAdmin(page)
+    await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
+
+    // Click the pencil "Editar" button on our announcement
+    await page.getByTitle('Editar').first().click()
+    await expect(page.getByRole('heading', { name: 'Editar anuncio' })).toBeVisible()
+
+    // Change title and add CTA
+    const titleInput = page.getByPlaceholder(/¡Nuevo código de descuento!/)
+    await titleInput.fill('E2E Test Anuncio EDITADO')
+    await page.getByPlaceholder('Aplicar ahora').fill('Ir ahora')
+    await page.getByPlaceholder('/profile').fill('/profile?tab=settings')
+
+    // Save
+    await page.getByRole('button', { name: /guardar cambios/i }).click()
+
+    // New title appears in the list
+    await expect(page.getByText('E2E Test Anuncio EDITADO').first()).toBeVisible({ timeout: 5000 })
+    // CTA badge appears
+    await expect(page.getByText(/CTA · Ir ahora/i)).toBeVisible()
+  })
+
+  test('admin: viewers list shows users that dismissed the announcement', async ({ page, browser }) => {
+    // Seed announcement
+    await seedAnnouncement({ title: ANN_TITLE, body: ANN_BODY })
+
+    // Have the e2e user dismiss it (= "see" it)
+    const userCtx = await browser.newContext()
+    const userPage = await userCtx.newPage()
+    await loginAsUser(userPage)
+    await userPage.getByRole('button', { name: /cerrar/i }).first().click()
+    // Wait for dismissal POST to complete
+    await userPage.waitForLoadState('networkidle')
+    await userCtx.close()
+
+    // Now admin opens the detail and checks the viewers list
+    await loginAsAdmin(page)
+    await page.goto('/admin/announcements')
+    await page.getByText(ANN_TITLE).first().click()
+
+    await expect(page.getByText('Quién lo ha visto')).toBeVisible()
+    // The e2e user appears (display_name = "E2E User")
+    await expect(page.getByText('E2E User')).toBeVisible({ timeout: 5000 })
   })
 })

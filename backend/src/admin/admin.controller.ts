@@ -164,14 +164,14 @@ export class AdminController {
   }
 
   @Patch('announcements/:id')
-  async toggleAnnouncement(
+  async updateAnnouncement(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: { is_active?: boolean },
+    @Body() body: Partial<CreateAnnouncementInput> & { is_active?: boolean },
   ) {
-    if (typeof body?.is_active !== 'boolean') {
-      throw new BadRequestException('is_active boolean required');
+    if (!body || typeof body !== 'object' || Object.keys(body).length === 0) {
+      throw new BadRequestException('Body required');
     }
-    return this.adminService.setAnnouncementActive(id, body.is_active);
+    return this.adminService.updateAnnouncement(id, body);
   }
 
   @Delete('announcements/:id')
@@ -182,5 +182,10 @@ export class AdminController {
   @Get('announcements/:id/stats')
   async getAnnouncementStats(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.adminService.getAnnouncementStats(id);
+  }
+
+  @Get('announcements/:id/viewers')
+  async listAnnouncementViewers(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.adminService.listAnnouncementViewers(id);
   }
 }
