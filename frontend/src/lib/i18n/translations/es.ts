@@ -540,7 +540,7 @@ export const es = {
   'profile.tabSettings': 'Ajustes',
   'profile.redeemTitle': 'Códigos',
   'profile.redeemHeading': '¿Tienes un código?',
-  'profile.redeemHint': 'Canjea un código para obtener meses Pro gratis.',
+  'profile.redeemHint': 'Canjea un código para obtener días Pro gratis.',
   'profile.redeemApply': 'Canjear',
   'profile.totalSessions': 'Sesiones',
   'profile.notFound': 'Usuario no encontrado',

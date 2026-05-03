@@ -10,7 +10,7 @@ interface DiscountCode {
   id: string
   code: string
   description: string | null
-  granted_pro_months: number
+  granted_pro_days: number
   max_uses: number | null
   used_count: number
   expires_at: string | null
@@ -23,7 +23,7 @@ interface DiscountCode {
 interface Redemption {
   id: string
   user_id: string
-  pro_months_granted: number
+  pro_days_granted: number
   previous_expires_at: string | null
   new_expires_at: string
   redeemed_at: string
@@ -87,7 +87,7 @@ export default function AdminCodesPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Códigos de descuento</h1>
           <p className="mt-1 text-sm text-white/40">
-            Cada código otorga N meses Pro al usuario que lo canjee.
+            Cada código otorga N días Pro al usuario que lo canjee.
           </p>
         </div>
         <button
@@ -128,7 +128,7 @@ export default function AdminCodesPage() {
                 <tr className="border-b border-white/[0.04] text-left text-[10px] uppercase tracking-widest text-white/30">
                   <th className="px-4 py-2.5 font-medium">Código</th>
                   <th className="px-2 py-2.5 font-medium">Descripción</th>
-                  <th className="px-2 py-2.5 text-right font-medium">Meses Pro</th>
+                  <th className="px-2 py-2.5 text-right font-medium">Días Pro</th>
                   <th className="px-2 py-2.5 text-right font-medium">Usos</th>
                   <th className="px-2 py-2.5 font-medium">Expira</th>
                   <th className="px-2 py-2.5 font-medium">Creado</th>
@@ -152,7 +152,7 @@ export default function AdminCodesPage() {
                         </button>
                       </td>
                       <td className="px-2 py-3 text-white/60">{c.description || '—'}</td>
-                      <td className="px-2 py-3 text-right tabular-nums text-white/80">{c.granted_pro_months}</td>
+                      <td className="px-2 py-3 text-right tabular-nums text-white/80">{c.granted_pro_days}d</td>
                       <td className="px-2 py-3 text-right tabular-nums">
                         <span className={exhausted ? 'text-rose-300' : 'text-white/60'}>
                           {c.used_count}{c.max_uses != null ? ` / ${c.max_uses}` : ' / ∞'}
@@ -240,7 +240,7 @@ function CopyButton({ text }: { text: string }) {
 function CreateCodeModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [code, setCode] = useState('')
   const [description, setDescription] = useState('')
-  const [months, setMonths] = useState(1)
+  const [days, setDays] = useState(30)
   const [maxUses, setMaxUses] = useState<string>('')
   const [expiresAt, setExpiresAt] = useState<string>('')
   const [submitting, setSubmitting] = useState(false)
@@ -254,7 +254,7 @@ function CreateCodeModal({ onClose, onCreated }: { onClose: () => void; onCreate
         body: JSON.stringify({
           code: code.trim().toUpperCase(),
           description: description.trim() || undefined,
-          granted_pro_months: months,
+          granted_pro_days: days,
           max_uses: maxUses ? parseInt(maxUses, 10) : null,
           expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
         }),
@@ -304,13 +304,13 @@ function CreateCodeModal({ onClose, onCreated }: { onClose: () => void; onCreate
             />
           </Field>
 
-          <Field label="Meses Pro otorgados">
+          <Field label="Días Pro otorgados" hint="Por referencia: 7 = una semana, 30 = un mes, 365 = un año.">
             <input
               type="number"
               min={1}
-              max={120}
-              value={months}
-              onChange={(e) => setMonths(parseInt(e.target.value, 10))}
+              max={3650}
+              value={days}
+              onChange={(e) => setDays(parseInt(e.target.value, 10))}
               required
               className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-sm text-white focus:border-white/[0.16] focus:outline-none"
             />
@@ -387,7 +387,7 @@ function CodeDetailModal({ code, onClose }: { code: DiscountCode; onClose: () =>
           <div>
             <h2 className="font-mono text-base font-semibold text-white">{code.code}</h2>
             <p className="text-xs text-white/40">
-              {code.granted_pro_months} {code.granted_pro_months === 1 ? 'mes' : 'meses'} Pro · {redemptions.length} {redemptions.length === 1 ? 'canje' : 'canjes'}
+              {code.granted_pro_days} {code.granted_pro_days === 1 ? 'día' : 'días'} Pro · {redemptions.length} {redemptions.length === 1 ? 'canje' : 'canjes'}
             </p>
           </div>
           <button onClick={onClose} className="text-white/40 hover:text-white">

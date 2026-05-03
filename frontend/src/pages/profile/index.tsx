@@ -896,7 +896,7 @@ function RedeemCodeSection() {
   const { loadSubscription } = useSubscriptionStore()
   const [code, setCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [success, setSuccess] = useState<{ months: number; expires: string } | null>(null)
+  const [success, setSuccess] = useState<{ days: number; expires: string } | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -909,11 +909,11 @@ function RedeemCodeSection() {
         method: 'POST',
         body: JSON.stringify({ code: trimmed }),
       })
-      setSuccess({ months: res.granted_months, expires: res.new_expires_at })
+      setSuccess({ days: res.granted_days, expires: res.new_expires_at })
       setCode('')
       loadSubscription()
-      const monthLabel = res.granted_months === 1 ? 'mes' : 'meses'
-      toast.success(`¡Código aplicado! ${res.granted_months} ${monthLabel} Pro añadidos.`)
+      const dayLabel = res.granted_days === 1 ? 'día' : 'días'
+      toast.success(`¡Código aplicado! ${res.granted_days} ${dayLabel} Pro añadidos.`)
     } catch (e: any) {
       toast.error(e.message || 'No se pudo canjear el código')
     } finally {
@@ -963,7 +963,7 @@ function RedeemCodeSection() {
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/[0.06] p-3">
             <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
             <div className="text-xs text-emerald-200">
-              <span className="font-semibold">+{success.months} {success.months === 1 ? 'mes' : 'meses'} Pro</span>
+              <span className="font-semibold">+{success.days} {success.days === 1 ? 'día' : 'días'} Pro</span>
               <span className="text-emerald-300/70"> · activo hasta {new Date(success.expires).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </div>
           </div>

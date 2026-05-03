@@ -9,7 +9,7 @@ import { SupabaseService } from '../supabase/supabase.service.js';
 
 export interface RedeemResult {
   ok: true;
-  granted_months: number;
+  granted_days: number;
   new_expires_at: string;
   was_pro: boolean;
 }

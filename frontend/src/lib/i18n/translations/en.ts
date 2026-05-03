@@ -540,7 +540,7 @@ export const en = {
   'profile.tabSettings': 'Settings',
   'profile.redeemTitle': 'Codes',
   'profile.redeemHeading': 'Got a code?',
-  'profile.redeemHint': 'Redeem a code to get free Pro months.',
+  'profile.redeemHint': 'Redeem a code to get free Pro days.',
   'profile.redeemApply': 'Redeem',
   'profile.totalSessions': 'Sessions',
   'profile.notFound': 'User not found',

@@ -17,7 +17,7 @@ export type UserAction =
 export interface CreateDiscountCodeInput {
   code: string;
   description?: string;
-  granted_pro_months: number;
+  granted_pro_days: number;
   max_uses?: number | null;
   expires_at?: string | null;
 }
@@ -255,8 +255,8 @@ export class AdminService {
     if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
       throw new BadRequestException('El código solo puede contener letras, números, guion y guion bajo (3-32 caracteres).');
     }
-    if (!Number.isInteger(input.granted_pro_months) || input.granted_pro_months <= 0 || input.granted_pro_months > 120) {
-      throw new BadRequestException('Los meses Pro deben estar entre 1 y 120.');
+    if (!Number.isInteger(input.granted_pro_days) || input.granted_pro_days <= 0 || input.granted_pro_days > 3650) {
+      throw new BadRequestException('Los días Pro deben estar entre 1 y 3650.');
     }
     if (input.max_uses != null && (!Number.isInteger(input.max_uses) || input.max_uses <= 0)) {
       throw new BadRequestException('Los usos máximos deben ser un entero positivo o null.');
@@ -271,7 +271,7 @@ export class AdminService {
       .insert({
         code,
         description: input.description?.trim() || null,
-        granted_pro_months: input.granted_pro_months,
+        granted_pro_days: input.granted_pro_days,
         max_uses: input.max_uses ?? null,
         expires_at: input.expires_at ?? null,
         is_active: true,
@@ -316,7 +316,7 @@ export class AdminService {
     const client = this.supabaseService.getClient();
     const { data, error } = await client
       .from('discount_code_redemptions')
-      .select('id, user_id, pro_months_granted, previous_expires_at, new_expires_at, redeemed_at')
+      .select('id, user_id, pro_days_granted, previous_expires_at, new_expires_at, redeemed_at')
       .eq('code_id', codeId)
       .order('redeemed_at', { ascending: false });
     if (error) throw error;
