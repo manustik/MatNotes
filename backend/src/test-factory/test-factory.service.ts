@@ -43,7 +43,9 @@ export class TestFactoryService {
     if (annErr) this.logger.warn(`announcements delete: ${annErr.message}`);
     stats.announcements_deleted = anns?.length ?? 0;
 
-    // Wipe any dismissals the e2e user might have left from production-ish announcements
+    // Wipe e2e users' dismissals on the e2e admin's announcements (already
+    // cascaded above) AND on any other (real) announcements. This way the
+    // e2e user starts each test with no leftover dismissals.
     const { data: dis, error: disErr } = await c
       .from('announcement_dismissals')
       .delete()
@@ -51,6 +53,22 @@ export class TestFactoryService {
       .select('id');
     if (disErr) this.logger.warn(`dismissals delete: ${disErr.message}`);
     stats.dismissals_deleted = dis?.length ?? 0;
+
+    // Pre-dismiss every other ACTIVE announcement for the e2e user so that
+    // when a test seeds a new one, it's the only banner / unread item the
+    // user sees. This keeps tests deterministic without ever deleting real
+    // admin-created announcements.
+    const { data: realAnns } = await c
+      .from('announcements')
+      .select('id')
+      .neq('created_by', E2E_ADMIN_ID)
+      .eq('is_active', true);
+    if (realAnns && realAnns.length > 0) {
+      const rows = realAnns.map((a) => ({ announcement_id: a.id, user_id: E2E_USER_ID }));
+      const { error: preDisErr } = await c.from('announcement_dismissals').insert(rows);
+      if (preDisErr) this.logger.warn(`pre-dismiss real anns: ${preDisErr.message}`);
+      stats.real_announcements_pre_dismissed = rows.length;
+    }
 
     // Wipe discount codes created by e2e admin (cascades to redemptions)
     const { data: codes, error: codeErr } = await c

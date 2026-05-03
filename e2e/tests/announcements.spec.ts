@@ -21,10 +21,13 @@ test.describe('Announcements — admin & user flow', () => {
     await expect(page.getByRole('heading', { name: 'Anuncios' })).toBeVisible()
   })
 
-  test('admin: empty state shows when no announcements', async ({ page }) => {
+  test('admin: page loads with the "Nuevo anuncio" CTA', async ({ page }) => {
+    // We do NOT assert empty state — there may be pre-existing announcements
+    // owned by the real admin which the factory does not (and should not) wipe.
     await loginAsAdmin(page)
     await page.goto('/admin/announcements')
-    await expect(page.getByText(/aún no hay anuncios/i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Anuncios' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /nuevo anuncio/i }).first()).toBeVisible()
   })
 
   test('admin: creates an announcement and it appears in the list', async ({ page }) => {
@@ -32,8 +35,9 @@ test.describe('Announcements — admin & user flow', () => {
     await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
     await expect(page.getByText(ANN_TITLE).first()).toBeVisible()
     await expect(page.getByText(ANN_BODY)).toBeVisible()
-    // Active announcement → has Desactivar button (toggle off)
-    await expect(page.getByTitle('Desactivar')).toBeVisible()
+    // Active announcement → has Desactivar button (toggle off). Use first()
+    // because there may be other pre-existing announcements from real admin.
+    await expect(page.getByTitle('Desactivar').first()).toBeVisible()
   })
 
   test('admin: creates an announcement with all options (icon, color, CTA, audience)', async ({ page }) => {
@@ -69,25 +73,23 @@ test.describe('Announcements — admin & user flow', () => {
     await loginAsAdmin(page)
     await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
 
-    // Initially active → button title is "Desactivar"
-    await expect(page.getByTitle('Desactivar')).toBeVisible()
+    // The newly-created announcement is the most recent one, so it's the
+    // first card in the list (sorted DESC by created_at). first() picks it.
+    await expect(page.getByTitle('Desactivar').first()).toBeVisible()
 
-    // Click to deactivate
-    await page.getByTitle('Desactivar').click()
+    await page.getByTitle('Desactivar').first().click()
+    await expect(page.getByTitle('Activar').first()).toBeVisible({ timeout: 5000 })
 
-    // Badge "Inactivo" now visible (page reloaded the list)
-    await expect(page.getByTitle('Activar')).toBeVisible({ timeout: 5000 })
-
-    // Toggle back to active
-    await page.getByTitle('Activar').click()
-    await expect(page.getByTitle('Desactivar')).toBeVisible({ timeout: 5000 })
+    await page.getByTitle('Activar').first().click()
+    await expect(page.getByTitle('Desactivar').first()).toBeVisible({ timeout: 5000 })
   })
 
-  test('admin: deletes announcement → disappears from list', async ({ page }) => {
+  test('admin: deletes announcement → it disappears from the list', async ({ page }) => {
     await loginAsAdmin(page)
     await createAnnouncement(page, { title: ANN_TITLE, body: ANN_BODY })
     await deleteAnnouncement(page, ANN_TITLE)
-    await expect(page.getByText(/aún no hay anuncios/i)).toBeVisible()
+    // Only assert OUR title is gone — other admins' announcements may remain.
+    await expect(page.getByText(ANN_TITLE)).not.toBeVisible()
   })
 
   test('admin: clicking card opens detail modal with stats (0 seen at first)', async ({ page }) => {
@@ -170,5 +172,44 @@ test.describe('Announcements — admin & user flow', () => {
     const bell = page.locator('a[href="/notifications"]')
     await expect(bell).toBeVisible()
     await expect(bell.locator('span').filter({ hasText: /^1$/ })).toBeVisible({ timeout: 10_000 })
+  })
+
+  test('user: notification expands on tap and shows CTA button below', async ({ page }) => {
+    await seedAnnouncement({
+      title: ANN_TITLE,
+      body: 'Cuerpo largo con muchas líneas\nlínea dos\nlínea tres extra',
+      cta_label: 'Ver oferta',
+      cta_url: '/profile?tab=settings',
+    })
+
+    await loginAsUser(page)
+    // Dismiss the top banner so it does not interfere with the notifications-page CTA
+    await page.getByRole('button', { name: /cerrar/i }).first().click()
+    // Wait for banner to actually leave the DOM (animation)
+    await expect(page.getByRole('button', { name: 'Ver oferta →' })).toHaveCount(0, { timeout: 3000 })
+
+    await page.goto('/notifications')
+
+    // The expanded CTA inside the notifications card is a full-width button
+    // with class w-full. The collapsed item only shows title+body, no CTA yet.
+    const ctaInList = page.locator('button.w-full', { hasText: 'Ver oferta →' })
+    await expect(ctaInList).not.toBeVisible()
+
+    // Tap the announcement card title → expand
+    await page.getByText(ANN_TITLE).first().click()
+
+    await expect(ctaInList).toBeVisible({ timeout: 3000 })
+
+    await ctaInList.click()
+    await expect(page).toHaveURL(/\/profile\?tab=settings/, { timeout: 5000 })
+  })
+
+  test('user: /profile?tab=settings opens the Ajustes tab directly', async ({ page }) => {
+    await loginAsUser(page)
+    await page.goto('/profile?tab=settings')
+
+    // The "Tienes un código?" input has placeholder="EARLYBIRD" (i18n-independent)
+    // and is only rendered on the Settings tab.
+    await expect(page.getByPlaceholder('EARLYBIRD')).toBeVisible({ timeout: 5000 })
   })
 })

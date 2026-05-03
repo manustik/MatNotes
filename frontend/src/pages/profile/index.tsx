@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   LogOut, Minus, Plus, Loader2, Moon, Globe, Camera, Crown,
   Brain, Scale, Trophy, Target, Timer, ChevronRight, MapPin,
@@ -86,7 +86,23 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
-  const [activeTab, setActiveTab] = useState<Tab>('profile')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState<Tab>(
+    searchParams.get('tab') === 'settings' ? 'settings' : 'profile',
+  )
+
+  // Sync activeTab → URL so deep-links (e.g. /profile?tab=settings) work
+  // and so toggling the tab keeps the URL clean.
+  useEffect(() => {
+    const current = searchParams.get('tab')
+    if (activeTab === 'settings' && current !== 'settings') {
+      setSearchParams({ tab: 'settings' }, { replace: true })
+    } else if (activeTab === 'profile' && current === 'settings') {
+      const next = new URLSearchParams(searchParams)
+      next.delete('tab')
+      setSearchParams(next, { replace: true })
+    }
+  }, [activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
   const { isPro, isTrialing, trialDaysLeft, loadSubscription } = useSubscriptionStore()
   const { avatarUrl, setAvatarUrl, socialLinks, loadSocialLinks, loadSocialProfile, setSocialLink, removeSocialLink } = useProfileStore()
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
