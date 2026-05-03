@@ -27,17 +27,22 @@ export interface RedeemReferralResult {
 
 export type RedeemResult = RedeemDiscountResult | RedeemReferralResult;
 
+const ALREADY_PRO_MESSAGE =
+  'Ya tienes Pro activo. No se pueden acumular cupones — espera a que termine tu suscripción actual.';
+
 const DISCOUNT_ERRORS: Record<string, string> = {
   inactive:     'El código está desactivado.',
   expired:      'El código ha expirado.',
   exhausted:    'El código ha alcanzado el límite de usos.',
   already_used: 'Ya has canjeado este código.',
+  already_pro:  ALREADY_PRO_MESSAGE,
   invalid_user: 'Sesión no válida.',
 };
 
 const REFERRAL_ERRORS: Record<string, string> = {
   self_referral: 'No puedes usar tu propio código de referido.',
   already_used:  'Ya has usado un código de referido.',
+  already_pro:   ALREADY_PRO_MESSAGE,
   invalid_user:  'Sesión no válida.',
 };
 
