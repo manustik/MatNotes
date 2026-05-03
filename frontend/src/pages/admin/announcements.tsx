@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Plus, Loader2, AlertCircle, Trash2, Megaphone, X, Power, PowerOff,
-  Eye, MousePointerClick, Users as UsersIcon,
+  Eye, MousePointerClick, Users as UsersIcon, Pencil, Crown, Bot,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 
@@ -26,6 +27,20 @@ interface Announcement {
 
 interface Stats { ok: boolean; targeted: number; seen: number; clicked: number; ctr: number }
 
+interface Viewer {
+  user_id: string
+  dismissed_at: string
+  clicked_cta: boolean
+  user: {
+    id: string
+    display_name: string | null
+    username: string | null
+    avatar_url: string | null
+    is_admin: boolean
+    is_bot: boolean
+  } | null
+}
+
 const COLOR_STYLES: Record<string, { dot: string; ring: string }> = {
   info:    { dot: 'bg-sky-400',     ring: 'ring-sky-400/30' },
   success: { dot: 'bg-emerald-400', ring: 'ring-emerald-400/30' },
@@ -40,11 +55,24 @@ function fmtDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })
 }
 
+function fmtDateTime(iso: string | null): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+// Convert ISO string to datetime-local format (YYYY-MM-DDTHH:mm)
+function isoToLocalInput(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const tzOffset = d.getTimezoneOffset() * 60000
+  return new Date(d.getTime() - tzOffset).toISOString().slice(0, 16)
+}
+
 export default function AdminAnnouncementsPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showCreate, setShowCreate] = useState(false)
+  const [showForm, setShowForm] = useState<{ mode: 'create' } | { mode: 'edit'; ann: Announcement } | null>(null)
   const [selected, setSelected] = useState<Announcement | null>(null)
 
   const load = () => {
@@ -86,7 +114,7 @@ export default function AdminAnnouncementsPage() {
           </p>
         </div>
         <button
-          onClick={() => setShowCreate(true)}
+          onClick={() => setShowForm({ mode: 'create' })}
           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/[0.08] px-3 py-2 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/[0.14]"
         >
           <Plus className="size-4" /> Nuevo anuncio
@@ -108,7 +136,7 @@ export default function AdminAnnouncementsPage() {
           <Megaphone className="mx-auto mb-3 size-8 text-white/20" />
           <p className="text-sm text-white/40">Aún no hay anuncios creados.</p>
           <button
-            onClick={() => setShowCreate(true)}
+            onClick={() => setShowForm({ mode: 'create' })}
             className="mt-4 text-xs text-emerald-400 hover:underline"
           >
             Crear el primero
@@ -168,6 +196,13 @@ export default function AdminAnnouncementsPage() {
 
                   <div className="flex shrink-0 items-center gap-1">
                     <button
+                      onClick={() => setShowForm({ mode: 'edit', ann: a })}
+                      title="Editar"
+                      className="rounded-lg border border-white/[0.08] p-1.5 text-white/60 transition-colors hover:bg-white/[0.04]"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
                       onClick={() => toggle(a)}
                       title={a.is_active ? 'Desactivar' : 'Activar'}
                       className="rounded-lg border border-white/[0.08] p-1.5 text-white/60 transition-colors hover:bg-white/[0.04]"
@@ -189,8 +224,13 @@ export default function AdminAnnouncementsPage() {
         </div>
       )}
 
-      {showCreate && (
-        <CreateAnnouncementModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load() }} />
+      {showForm && (
+        <AnnouncementFormModal
+          mode={showForm.mode}
+          initial={showForm.mode === 'edit' ? showForm.ann : undefined}
+          onClose={() => setShowForm(null)}
+          onSaved={() => { setShowForm(null); load() }}
+        />
       )}
       {selected && (
         <DetailModal announcement={selected} onClose={() => setSelected(null)} />
@@ -199,40 +239,58 @@ export default function AdminAnnouncementsPage() {
   )
 }
 
-function CreateAnnouncementModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [icon, setIcon] = useState('')
-  const [color, setColor] = useState<'info'|'success'|'warning'|'danger'>('info')
-  const [ctaLabel, setCtaLabel] = useState('')
-  const [ctaUrl, setCtaUrl] = useState('')
-  const [tier, setTier] = useState<'all'|'free'|'pro'|'trial'>('all')
-  const [country, setCountry] = useState('')
-  const [expiresAt, setExpiresAt] = useState('')
+interface AnnouncementFormModalProps {
+  mode: 'create' | 'edit'
+  initial?: Announcement
+  onClose: () => void
+  onSaved: () => void
+}
+
+function AnnouncementFormModal({ mode, initial, onClose, onSaved }: AnnouncementFormModalProps) {
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
+  const [icon, setIcon] = useState(initial?.icon ?? '')
+  const [color, setColor] = useState<'info'|'success'|'warning'|'danger'>(initial?.color ?? 'info')
+  const [ctaLabel, setCtaLabel] = useState(initial?.cta_label ?? '')
+  const [ctaUrl, setCtaUrl] = useState(initial?.cta_url ?? '')
+  const [tier, setTier] = useState<'all'|'free'|'pro'|'trial'>(initial?.target_tier ?? 'all')
+  const [country, setCountry] = useState(initial?.target_country ?? '')
+  const [expiresAt, setExpiresAt] = useState(isoToLocalInput(initial?.expires_at ?? null))
   const [submitting, setSubmitting] = useState(false)
+
+  const isEdit = mode === 'edit'
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
     try {
-      await apiFetch('/admin/announcements', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          body: body.trim(),
-          icon: icon.trim() || null,
-          color,
-          cta_label: ctaLabel.trim() || null,
-          cta_url: ctaUrl.trim() || null,
-          target_tier: tier,
-          target_country: country.trim() || null,
-          expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-        }),
-      })
-      toast.success('Anuncio creado')
-      onCreated()
+      const payload = {
+        title: title.trim(),
+        body: body.trim(),
+        icon: icon.trim() || null,
+        color,
+        cta_label: ctaLabel.trim() || null,
+        cta_url: ctaUrl.trim() || null,
+        target_tier: tier,
+        target_country: country.trim() || null,
+        expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      }
+      if (isEdit && initial) {
+        await apiFetch(`/admin/announcements/${initial.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+        toast.success('Anuncio actualizado')
+      } else {
+        await apiFetch('/admin/announcements', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
+        toast.success('Anuncio creado')
+      }
+      onSaved()
     } catch (e: any) {
-      toast.error(e.message || 'No se pudo crear')
+      toast.error(e.message || 'No se pudo guardar')
     } finally { setSubmitting(false) }
   }
 
@@ -241,7 +299,7 @@ function CreateAnnouncementModal({ onClose, onCreated }: { onClose: () => void; 
       <form onClick={(e) => e.stopPropagation()} onSubmit={submit}
         className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0E1219] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
-          <h2 className="text-sm font-semibold text-white">Nuevo anuncio</h2>
+          <h2 className="text-sm font-semibold text-white">{isEdit ? 'Editar anuncio' : 'Nuevo anuncio'}</h2>
           <button type="button" onClick={onClose} className="text-white/40 hover:text-white">
             <X className="size-4" />
           </button>
@@ -319,7 +377,7 @@ function CreateAnnouncementModal({ onClose, onCreated }: { onClose: () => void; 
           <button type="submit" disabled={submitting}
             className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/[0.12] px-3 py-1.5 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/[0.18] disabled:opacity-50">
             {submitting && <Loader2 className="size-3 animate-spin" />}
-            Publicar
+            {isEdit ? 'Guardar cambios' : 'Publicar'}
           </button>
         </div>
       </form>
@@ -329,11 +387,17 @@ function CreateAnnouncementModal({ onClose, onCreated }: { onClose: () => void; 
 
 function DetailModal({ announcement, onClose }: { announcement: Announcement; onClose: () => void }) {
   const [stats, setStats] = useState<Stats | null>(null)
+  const [viewers, setViewers] = useState<Viewer[]>([])
+  const [loadingViewers, setLoadingViewers] = useState(true)
 
   useEffect(() => {
     apiFetch<Stats>(`/admin/announcements/${announcement.id}/stats`)
       .then(setStats)
       .catch(() => setStats(null))
+    apiFetch<Viewer[]>(`/admin/announcements/${announcement.id}/viewers`)
+      .then(setViewers)
+      .catch(() => setViewers([]))
+      .finally(() => setLoadingViewers(false))
   }, [announcement.id])
 
   const color = COLOR_STYLES[announcement.color]
@@ -341,14 +405,14 @@ function DetailModal({ announcement, onClose }: { announcement: Announcement; on
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-xl border border-white/[0.08] bg-[#0E1219] shadow-2xl">
+        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0E1219] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
           <h2 className="text-sm font-semibold text-white">Detalle</h2>
           <button onClick={onClose} className="text-white/40 hover:text-white">
             <X className="size-4" />
           </button>
         </div>
-        <div className="p-5">
+        <div className="flex-1 overflow-y-auto p-5">
           {/* Preview */}
           <p className="mb-2 text-[10px] uppercase tracking-widest text-white/30">Vista previa</p>
           <div className={`mb-5 flex items-start gap-3 rounded-lg ring-2 ${color.ring} bg-white/[0.04] p-3`}>
@@ -366,16 +430,73 @@ function DetailModal({ announcement, onClose }: { announcement: Announcement; on
 
           {/* Stats */}
           {stats?.ok ? (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="mb-5 grid grid-cols-3 gap-2">
               <Stat icon={UsersIcon} label="Alcanzados" value={stats.targeted} />
               <Stat icon={Eye} label="Vistos" value={stats.seen} />
               <Stat icon={MousePointerClick} label={`CTR ${stats.ctr}%`} value={stats.clicked} accent="emerald" />
             </div>
           ) : (
-            <div className="flex items-center justify-center py-4">
+            <div className="mb-5 flex items-center justify-center py-4">
               <Loader2 className="size-4 animate-spin text-white/30" />
             </div>
           )}
+
+          {/* Viewers list */}
+          <div>
+            <p className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-white/30">
+              <span>Quién lo ha visto</span>
+              <span className="text-white/40">{viewers.length}</span>
+            </p>
+            {loadingViewers ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="size-4 animate-spin text-white/30" />
+              </div>
+            ) : viewers.length === 0 ? (
+              <p className="rounded-lg border border-white/[0.06] bg-white/[0.02] py-6 text-center text-xs text-white/30">
+                Aún nadie ha visto este anuncio.
+              </p>
+            ) : (
+              <div className="overflow-hidden rounded-lg border border-white/[0.06]">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-white/[0.04] bg-white/[0.02] text-left text-[10px] uppercase tracking-widest text-white/30">
+                      <th className="px-3 py-2 font-medium">Usuario</th>
+                      <th className="px-2 py-2 font-medium">Visto</th>
+                      <th className="px-3 py-2 text-right font-medium">CTA</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {viewers.map((v) => (
+                      <tr key={v.user_id} className="border-b border-white/[0.04] last:border-0">
+                        <td className="px-3 py-2">
+                          {v.user ? (
+                            <Link to={`/admin/users/${v.user.id}`} className="flex items-center gap-2 hover:text-emerald-300">
+                              <span className="font-medium text-white/90">{v.user.display_name || '(sin nombre)'}</span>
+                              {v.user.is_admin && <Crown className="size-3 text-amber-400" />}
+                              {v.user.is_bot && <Bot className="size-3 text-white/30" />}
+                              {v.user.username && <span className="text-xs text-white/40">@{v.user.username}</span>}
+                            </Link>
+                          ) : (
+                            <span className="text-white/40">{v.user_id.slice(0, 8)}…</span>
+                          )}
+                        </td>
+                        <td className="px-2 py-2 text-xs text-white/60">{fmtDateTime(v.dismissed_at)}</td>
+                        <td className="px-3 py-2 text-right">
+                          {v.clicked_cta ? (
+                            <span className="inline-flex items-center rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                              Clic
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-white/30">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
