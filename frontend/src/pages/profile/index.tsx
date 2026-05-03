@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   LogOut, Minus, Plus, Loader2, Moon, Globe, Camera, Crown,
   Brain, Scale, Trophy, Target, Timer, ChevronRight, MapPin,
-  Eye, EyeOff, X, Trash2,
+  Eye, EyeOff, X, Trash2, Ticket, Check, Gift, Copy, Share2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -572,6 +572,12 @@ export default function ProfilePage() {
               </div>
             </section>
 
+            {/* My referral code */}
+            <MyReferralSection />
+
+            {/* Redeem code */}
+            <RedeemCodeSection />
+
             {/* Belt Rank */}
             <section className="mb-6">
               <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
@@ -884,6 +890,215 @@ export default function ProfilePage() {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+function RedeemCodeSection() {
+  const { t } = useTranslation()
+  const { loadSubscription } = useSubscriptionStore()
+  const [code, setCode] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [success, setSuccess] = useState<{ days: number; expires: string } | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = code.trim()
+    if (!trimmed || submitting) return
+    setSubmitting(true)
+    setSuccess(null)
+    try {
+      const res: any = await apiFetch('/codes/redeem', {
+        method: 'POST',
+        body: JSON.stringify({ code: trimmed }),
+      })
+      setSuccess({ days: res.granted_days, expires: res.new_expires_at })
+      setCode('')
+      loadSubscription()
+      const dayLabel = res.granted_days === 1 ? 'día' : 'días'
+      toast.success(`¡Código aplicado! ${res.granted_days} ${dayLabel} Pro añadidos.`)
+    } catch (e: any) {
+      toast.error(e.message || 'No se pudo canjear el código')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="mb-6">
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+        {t('profile.redeemTitle' as any)}
+      </p>
+      <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
+            <Ticket className="size-5 text-emerald-400" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white">
+              {t('profile.redeemHeading' as any)}
+            </p>
+            <p className="text-xs text-white/40">
+              {t('profile.redeemHint' as any)}
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex gap-2">
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="EARLYBIRD"
+            maxLength={32}
+            className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 font-mono text-sm tracking-wider text-white placeholder:text-white/20 focus:border-white/[0.16] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!code.trim() || submitting}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/90 px-4 py-2.5 text-sm font-semibold text-[#080B12] transition-opacity disabled:opacity-30"
+          >
+            {submitting ? <Loader2 className="size-4 animate-spin" /> : t('profile.redeemApply' as any)}
+          </button>
+        </form>
+
+        {success && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/[0.06] p-3">
+            <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+            <div className="text-xs text-emerald-200">
+              <span className="font-semibold">+{success.days} {success.days === 1 ? 'día' : 'días'} Pro</span>
+              <span className="text-emerald-300/70"> · activo hasta {new Date(success.expires).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+interface MyReferralSummary {
+  referral_code: string | null
+  invited_count: number
+  rewarded_count: number
+  pending_count: number
+  days_earned: number
+  was_referred_by: {
+    username: string | null
+    display_name: string | null
+    status: string
+    days_received: number | null
+  } | null
+}
+
+function MyReferralSection() {
+  const [summary, setSummary] = useState<MyReferralSummary | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    apiFetch<MyReferralSummary>('/codes/my-referral')
+      .then(setSummary)
+      .catch(() => setSummary(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return (
+      <section className="mb-6">
+        <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+          <Loader2 className="mx-auto size-4 animate-spin text-white/30" />
+        </div>
+      </section>
+    )
+  }
+
+  if (!summary || !summary.referral_code) return null
+
+  const code = summary.referral_code
+  const shareUrl = `${window.location.origin}/auth/register?ref=${code}`
+  const shareText = `Únete a MatNotes con mi código ${code} y consigue días Pro gratis: ${shareUrl}`
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code)
+    setCopied(true)
+    toast.success('Código copiado')
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ text: shareText }) } catch { /* user cancelled */ }
+    } else {
+      navigator.clipboard.writeText(shareText)
+      toast.success('Enlace copiado al portapapeles')
+    }
+  }
+
+  return (
+    <section className="mb-6">
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-white/30">
+        Invita amigos
+      </p>
+      <div className="rounded-[14px] border border-white/[0.06] bg-white/[0.03] p-4">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
+            <Gift className="size-5 text-amber-400" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-white">Tu código de referido</p>
+            <p className="text-xs text-white/40">Compártelo y ambos ganaréis días Pro gratis.</p>
+          </div>
+        </div>
+
+        {/* Code box */}
+        <div className="flex items-stretch gap-2">
+          <div className="flex flex-1 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-500/[0.06] py-3 font-mono text-lg font-bold tracking-widest text-amber-300">
+            {code}
+          </div>
+          <button
+            onClick={handleCopy}
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.02] text-white/70 transition-colors active:bg-white/[0.06]"
+            title="Copiar"
+          >
+            {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />}
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.02] text-white/70 transition-colors active:bg-white/[0.06]"
+            title="Compartir"
+          >
+            <Share2 className="size-4" />
+          </button>
+        </div>
+
+        {/* Stats */}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <Stat label="Invitados" value={summary.invited_count} />
+          <Stat label="Pagados" value={summary.rewarded_count} accent="emerald" />
+          <Stat label="Días ganados" value={summary.days_earned} accent="amber" />
+        </div>
+
+        {summary.was_referred_by && (
+          <p className="mt-3 text-[11px] text-white/40">
+            Te invitó <span className="text-white/70">@{summary.was_referred_by.username || '—'}</span>
+            {summary.was_referred_by.status === 'rewarded' && summary.was_referred_by.days_received
+              ? ` · recibiste ${summary.was_referred_by.days_received} días Pro`
+              : summary.was_referred_by.status === 'pending'
+                ? ' · pendiente de Pro'
+                : ''}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Stat({ label, value, accent }: { label: string; value: number; accent?: 'emerald' | 'amber' }) {
+  const cls = accent === 'emerald' ? 'text-emerald-300' : accent === 'amber' ? 'text-amber-300' : 'text-white'
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5 text-center">
+      <p className={`text-base font-bold tabular-nums ${cls}`}>{value}</p>
+      <p className="text-[10px] uppercase tracking-wider text-white/40">{label}</p>
     </div>
   )
 }

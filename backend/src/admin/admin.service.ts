@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
 export interface Period {
@@ -13,6 +13,14 @@ export type UserAction =
   | 'unmark_bot'
   | 'grant_pro'
   | 'revoke_pro';
+
+export interface CreateDiscountCodeInput {
+  code: string;
+  description?: string;
+  granted_pro_days: number;
+  max_uses?: number | null;
+  expires_at?: string | null;
+}
 
 @Injectable()
 export class AdminService {
@@ -227,5 +235,188 @@ export class AdminService {
 
     this.logger.log(`Admin action '${action}' executed on user ${userId}`);
     return { ok: true, action };
+  }
+
+  // ----------------------------------------------------------
+  // Discount codes (admin CRUD)
+  // ----------------------------------------------------------
+  async listDiscountCodes() {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('discount_codes')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  }
+
+  async createDiscountCode(adminUserId: string, input: CreateDiscountCodeInput) {
+    const code = (input.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+      throw new BadRequestException('El código solo puede contener letras, números, guion y guion bajo (3-32 caracteres).');
+    }
+    if (!Number.isInteger(input.granted_pro_days) || input.granted_pro_days <= 0 || input.granted_pro_days > 3650) {
+      throw new BadRequestException('Los días Pro deben estar entre 1 y 3650.');
+    }
+    if (input.max_uses != null && (!Number.isInteger(input.max_uses) || input.max_uses <= 0)) {
+      throw new BadRequestException('Los usos máximos deben ser un entero positivo o null.');
+    }
+    if (input.expires_at && Number.isNaN(Date.parse(input.expires_at))) {
+      throw new BadRequestException('Fecha de expiración no válida.');
+    }
+
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('discount_codes')
+      .insert({
+        code,
+        description: input.description?.trim() || null,
+        granted_pro_days: input.granted_pro_days,
+        max_uses: input.max_uses ?? null,
+        expires_at: input.expires_at ?? null,
+        is_active: true,
+        created_by: adminUserId,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === '23505') { // unique violation
+        throw new ConflictException('Ya existe un código con ese nombre.');
+      }
+      throw error;
+    }
+    return data;
+  }
+
+  async setDiscountCodeActive(codeId: string, isActive: boolean) {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('discount_codes')
+      .update({ is_active: isActive })
+      .eq('id', codeId)
+      .select()
+      .single();
+    if (error) throw error;
+    if (!data) throw new NotFoundException('Código no encontrado.');
+    return data;
+  }
+
+  async deleteDiscountCode(codeId: string) {
+    const { error } = await this.supabaseService
+      .getClient()
+      .from('discount_codes')
+      .delete()
+      .eq('id', codeId);
+    if (error) throw error;
+    return { ok: true };
+  }
+
+  // ----------------------------------------------------------
+  // Referral settings (app_settings.referral_settings)
+  // ----------------------------------------------------------
+  async getReferralSettings() {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('app_settings')
+      .select('value, updated_at, updated_by')
+      .eq('key', 'referral_settings')
+      .maybeSingle();
+    if (error) throw error;
+    const value = data?.value ?? { trigger: 'on_signup', referrer_reward_days: 30, referee_reward_days: 30 };
+    return { ...value, updated_at: data?.updated_at, updated_by: data?.updated_by };
+  }
+
+  async updateReferralSettings(adminUserId: string, input: {
+    trigger?: 'on_signup' | 'on_pro_upgrade';
+    referrer_reward_days?: number;
+    referee_reward_days?: number;
+  }) {
+    if (input.trigger && !['on_signup', 'on_pro_upgrade'].includes(input.trigger)) {
+      throw new BadRequestException('trigger debe ser on_signup o on_pro_upgrade');
+    }
+    if (input.referrer_reward_days != null && (!Number.isInteger(input.referrer_reward_days) || input.referrer_reward_days < 0 || input.referrer_reward_days > 3650)) {
+      throw new BadRequestException('referrer_reward_days debe estar entre 0 y 3650');
+    }
+    if (input.referee_reward_days != null && (!Number.isInteger(input.referee_reward_days) || input.referee_reward_days < 0 || input.referee_reward_days > 3650)) {
+      throw new BadRequestException('referee_reward_days debe estar entre 0 y 3650');
+    }
+
+    const current = await this.getReferralSettings();
+    const next = {
+      trigger:              input.trigger              ?? current.trigger,
+      referrer_reward_days: input.referrer_reward_days ?? current.referrer_reward_days,
+      referee_reward_days:  input.referee_reward_days  ?? current.referee_reward_days,
+    };
+
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('app_settings')
+      .upsert({
+        key: 'referral_settings',
+        value: next,
+        description: 'Settings for the referral program',
+        updated_at: new Date().toISOString(),
+        updated_by: adminUserId,
+      }, { onConflict: 'key' })
+      .select()
+      .single();
+    if (error) throw error;
+    return { ...next, updated_at: data?.updated_at, updated_by: data?.updated_by };
+  }
+
+  async getReferralStats() {
+    const { data, error } = await this.supabaseService.getClient().rpc('get_referral_stats');
+    if (error) throw error;
+    return data;
+  }
+
+  async listReferrals(limit = 100) {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('referrals')
+      .select('id, referrer_id, referee_id, referral_code_used, status, referrer_reward_days, referee_reward_days, created_at, rewarded_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    if (!data || data.length === 0) return [];
+
+    const ids = Array.from(new Set([...data.map((r) => r.referrer_id), ...data.map((r) => r.referee_id)]));
+    const { data: profiles } = await client
+      .from('profiles')
+      .select('id, display_name, username')
+      .in('id', ids);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+    return data.map((r) => ({
+      ...r,
+      referrer: byId.get(r.referrer_id) || null,
+      referee:  byId.get(r.referee_id)  || null,
+    }));
+  }
+
+  async getCodeRedemptions(codeId: string) {
+    const client = this.supabaseService.getClient();
+    const { data, error } = await client
+      .from('discount_code_redemptions')
+      .select('id, user_id, pro_days_granted, previous_expires_at, new_expires_at, redeemed_at')
+      .eq('code_id', codeId)
+      .order('redeemed_at', { ascending: false });
+    if (error) throw error;
+
+    if (!data || data.length === 0) return [];
+
+    // Enrich with profile basic info
+    const ids = data.map((r) => r.user_id);
+    const { data: profiles } = await client
+      .from('profiles')
+      .select('id, display_name, username')
+      .in('id', ids);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+    return data.map((r) => ({
+      ...r,
+      user: byId.get(r.user_id) || null,
+    }));
   }
 }

@@ -7,6 +7,7 @@ import { AiModule } from './ai/ai.module.js';
 import { StripeModule } from './stripe/stripe.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { CodesModule } from './codes/codes.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { AdminModule } from './admin/admin.module.js';
     StripeModule,
     ReportsModule,
     AdminModule,
+    CodesModule,
   ],
 })
 export class AppModule {}
