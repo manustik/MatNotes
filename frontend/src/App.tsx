@@ -40,6 +40,8 @@ const NotificationsPage = lazy(() => import('@/pages/notifications'))
 const PublicProfilePage = lazy(() => import('@/pages/user'))
 const FollowersPage = lazy(() => import('@/pages/user/followers'))
 const FollowingPage = lazy(() => import('@/pages/user/following'))
+const AdminLayout = lazy(() => import('@/pages/admin/layout').then((m) => ({ default: m.AdminLayout })))
+const AdminDashboardPage = lazy(() => import('@/pages/admin/dashboard'))
 
 function LoadingFallback() {
   return (
@@ -168,6 +170,43 @@ function PublicRoute() {
   return <Outlet />
 }
 
+function AdminProtectedRoute() {
+  const { isAuthenticated, loading, user } = useAuthStore()
+  const [adminChecked, setAdminChecked] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    if (!user || loading) return
+    supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        setIsAdmin(data?.is_admin === true)
+        setAdminChecked(true)
+      })
+  }, [user, loading])
+
+  if (loading || (isAuthenticated && !adminChecked)) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#080B12]">
+        <Loader2 className="size-6 animate-spin text-white/40" />
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/auth/login" replace />
+  }
+
+  if (!isAdmin) {
+    return <Navigate to="/home" replace />
+  }
+
+  return <Outlet />
+}
+
 export default function App() {
   const init = useAuthStore((s) => s.init)
 
@@ -203,6 +242,12 @@ export default function App() {
 
           <Route path="/legal/terms" element={<TermsPage />} />
           <Route path="/legal/privacy" element={<PrivacyPage />} />
+
+          <Route element={<AdminProtectedRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminDashboardPage />} />
+            </Route>
+          </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
