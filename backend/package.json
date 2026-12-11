@@ -2,9 +2,9 @@
   "name": "backend",
   "version": "0.0.1",
   "description": "",
-  "author": "",
+  "author": "The MatNotes Authors",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -79,5 +79,14 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "homepage": "https://mymatnotes.com",
+  "bugs": {
+    "url": "https://github.com/manustik/MatNotes/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/MatNotes.git",
+    "directory": "backend"
   }
 }
