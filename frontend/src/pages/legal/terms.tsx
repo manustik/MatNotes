@@ -41,7 +41,7 @@ export default function TermsPage() {
         <div className="space-y-4">
           <Section title="1. Acceptance of Terms">
             <p>
-              By accessing or using MatNotes ("the Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you may not use the Service. These Terms constitute a legally binding agreement between you and Alex Rivera ("the Operator"), the individual developer and operator of MatNotes.
+              By accessing or using MatNotes ("the Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you may not use the Service. These Terms constitute a legally binding agreement between you and MatNotes ("the Operator"), the individual developer and operator of MatNotes.
             </p>
           </Section>
 
@@ -153,7 +153,7 @@ export default function TermsPage() {
               If you have any questions about these Terms, please contact:
             </p>
             <p>
-              Alex Rivera<br />
+              MatNotes<br />
               Email: support@mymatnotes.com<br />
               Website: mymatnotes.com
             </p>

@@ -7,7 +7,7 @@ const E2E_USER_IDS = [E2E_ADMIN_ID, E2E_USER_ID];
 
 const E2E_ADMIN_EMAIL = 'e2e-admin@matnotes.local';
 const E2E_USER_EMAIL  = 'e2e-user@matnotes.local';
-const E2E_PASSWORD    = 'REDACTED_TEST_PASSWORD';
+const E2E_PASSWORD    = process.env.E2E_PASSWORD;
 
 /**
  * Resets the state of the e2e users between tests, plus deletes any
@@ -24,9 +24,13 @@ export class TestFactoryService {
   constructor(private readonly supabase: SupabaseService) {}
 
   async getCredentials() {
+    const password = E2E_PASSWORD;
+    if (!password) {
+      throw new Error('E2E_PASSWORD is not configured');
+    }
     return {
-      admin: { email: E2E_ADMIN_EMAIL, password: E2E_PASSWORD, id: E2E_ADMIN_ID },
-      user:  { email: E2E_USER_EMAIL,  password: E2E_PASSWORD, id: E2E_USER_ID  },
+      admin: { email: E2E_ADMIN_EMAIL, password, id: E2E_ADMIN_ID },
+      user:  { email: E2E_USER_EMAIL,  password, id: E2E_USER_ID  },
     };
   }
 

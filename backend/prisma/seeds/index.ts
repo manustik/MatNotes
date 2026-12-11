@@ -89,10 +89,7 @@ export async function seedDatabase(preset: Preset) {
 
   // Demo-only migrations
   if (preset === 'demo') {
-    const demoMigrations = [
-      '007_seed_test_user.sql',
-      '005_seed_demo_data.sql',
-    ];
+    const demoMigrations = ['005_seed_demo_data.sql'];
 
     for (const migration of demoMigrations) {
       await runMigrationWithPrisma(migration);

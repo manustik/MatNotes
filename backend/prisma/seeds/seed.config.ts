@@ -7,6 +7,6 @@ export const PRESETS: Record<Preset, { name: string; description: string }> = {
   },
   demo: {
     name: 'Demo',
-    description: 'Todo + usuario test (support@mymatnotes.com / REDACTED_TEST_PASSWORD) + 15 sesiones + sparring + peso + competiciones',
+    description: 'Datos de demo (15 sesiones, sparring, peso y competiciones) sobre el primer usuario existente en auth.users. Crea tu propio usuario antes de ejecutarlo.',
   },
 };

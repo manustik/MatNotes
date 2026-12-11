@@ -139,9 +139,8 @@ async function main() {
     logger.summary(finalCounts);
 
     if (preset === 'demo') {
-      console.log('  Cuenta de prueba:');
-      console.log('  Email:    support@mymatnotes.com');
-      console.log('  Password: REDACTED_TEST_PASSWORD');
+      console.log('  Datos de demo aplicados al primer usuario de auth.users.');
+      console.log('  Crea tu propio usuario desde la app antes de ejecutar el preset demo.');
       console.log('');
     }
 

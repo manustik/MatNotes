@@ -4,7 +4,7 @@
 -- block both code RPCs from running on users that are already Pro.
 --
 -- Context:
---   Profile support@mymatnotes.com had subscription_tier='pro' with
+--   Profile owner@example.com had subscription_tier='pro' with
 --   subscription_expires_at = NULL (legacy hardcoded "Pro forever"
 --   state). When he redeemed a 1-day test code the RPC computed
 --   GREATEST(now, NULL) = NULL → COALESCE(NULL, now) = now,
@@ -26,14 +26,14 @@
 -- ============================================================
 
 -- ------------------------------------------------------------
--- 1. Restore owner to "Pro for ~10 years" (consistent with
+-- 1. Restore the owner account to "Pro for ~10 years" (consistent with
 --    the grant_pro admin action).
 -- ------------------------------------------------------------
 UPDATE profiles
 SET subscription_tier       = 'pro',
     subscription_expires_at = now() + interval '10 years'
 WHERE id = (
-  SELECT id FROM auth.users WHERE email = 'support@mymatnotes.com'
+  SELECT id FROM auth.users WHERE email = 'owner@example.com'
 );
 
 -- ------------------------------------------------------------

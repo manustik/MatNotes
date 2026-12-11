@@ -44,7 +44,7 @@ export default function PrivacyPage() {
               The data controller responsible for your personal data is:
             </p>
             <p>
-              Alex Rivera<br />
+              MatNotes<br />
               Email: support@mymatnotes.com<br />
               Website: mymatnotes.com
             </p>
@@ -183,7 +183,7 @@ export default function PrivacyPage() {
               If you have any questions, concerns, or requests regarding this Privacy Policy or your personal data, please contact:
             </p>
             <p>
-              Alex Rivera<br />
+              MatNotes<br />
               Email: support@mymatnotes.com<br />
               Website: mymatnotes.com
             </p>

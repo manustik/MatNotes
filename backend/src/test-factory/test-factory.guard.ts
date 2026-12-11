@@ -19,6 +19,15 @@ export class TestFactoryGuard implements CanActivate {
   constructor(private readonly configService: ConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // Hard stop in production unless explicitly opted in. Test fixtures must
+    // never be reachable from a real deployment.
+    if (
+      process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_TEST_FACTORY !== 'true'
+    ) {
+      throw new ForbiddenException('Test factory disabled in production');
+    }
+
     const required = this.configService.get<string>('E2E_FACTORY_SECRET');
     if (!required) {
       throw new ForbiddenException('Test factory disabled');
